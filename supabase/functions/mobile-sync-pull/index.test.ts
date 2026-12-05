@@ -2718,6 +2718,37 @@ function exerciseRows(count: number): Record<string, unknown>[] {
   }));
 }
 
+Deno.test("issue 552: pull keeps the stored version and measurement together on each session and rep", async () => {
+  const exercise = exerciseRows(1)[0];
+  const setId = crypto.randomUUID();
+  const versions = [null, 1, 2];
+  const harness = makeHarness(async () => VALID_AUTH_RESULT, {
+    rpcImpl: (name) => name === "get_sessions_excluding_ids" ? {
+      data: versions.map((version) => ({
+        ...sessionRpcRow(), id: version === 2 ? OVERFLOW_SESSION_ID : crypto.randomUUID(),
+        metric_unit_version: version, avg_velocity_mps: 0.1,
+      })), error: null,
+    } : undefined,
+    fromPages: {
+      exercises: [{ data: [exercise], error: null }],
+      sets: [{ data: [{ id: setId, exercise_id: exercise.id }], error: null }],
+      rep_summaries: [{ data: versions.map((version, i) => ({
+        id: crypto.randomUUID(), set_id: setId, rep_number: i + 1,
+        metric_unit_version: version, rom_mm: 13,
+      })), error: null }],
+    },
+  });
+  const response = await harness.handler(requestFromBody(validPullBody()));
+  assertEquals(response.status, 200);
+  const sessions = (await json(response)).sessions as Array<{
+    metric_unit_version: number | null; avgVelocityMps: number;
+    exercises: Array<{ sets: Array<{ repSummaries: Array<{metric_unit_version: number | null; romMm: number}> }> }>;
+  }>;
+  assertEquals(sessions.map((s) => [s.metric_unit_version, s.avgVelocityMps]), versions.map((v) => [v, 0.1]));
+  const reps = sessions[2].exercises[0].sets[0].repSummaries;
+  assertEquals(reps.map((r) => [r.metric_unit_version, r.romMm]), versions.map((v) => [v, 13]));
+});
+
 Deno.test("child paging: exact PAGE for one parent is HTTP 200", async () => {
   const harness = makeHarness(async () => VALID_AUTH_RESULT, {
     rpcImpl: (name) => {

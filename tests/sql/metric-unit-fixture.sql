@@ -13,3 +13,10 @@ ALTER TABLE public.workout_sessions
   ALTER COLUMN eccentric_load TYPE integer,
   ALTER COLUMN echo_level TYPE integer;
 CREATE FUNCTION auth.role() RETURNS text LANGUAGE sql AS $$ SELECT 'service_role'::text $$;
+CREATE SCHEMA private;
+CREATE FUNCTION public.user_has_min_tier(text) RETURNS boolean LANGUAGE sql AS $$ SELECT false $$;
+ALTER TABLE public.exercises ADD COLUMN cable_count smallint;
+ALTER TABLE public.workout_sessions ADD COLUMN completed_at timestamptz;
+ALTER TABLE public.exercise_progress ADD COLUMN recorded_at timestamptz, ADD COLUMN max_weight_kg numeric,
+  ADD COLUMN total_volume_kg numeric, ADD COLUMN estimated_1rm_kg numeric,
+  ADD COLUMN velocity_estimated_1rm_kg numeric, ADD COLUMN max_reps int, ADD COLUMN set_count int;

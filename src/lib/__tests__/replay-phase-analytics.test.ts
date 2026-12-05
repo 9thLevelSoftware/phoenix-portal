@@ -109,6 +109,34 @@ describe("buildReplayPhaseAnalytics", () => {
 		expect(analytics.segments[0]?.deltaMm).toBe(2);
 	});
 
+	it.each([
+		{ direction: 1, phase: "concentric" },
+		{ direction: -1, phase: "eccentric" },
+	])(
+		"skips 0.999 mm but counts exactly 1 mm of $phase motion",
+		({ direction, phase }) => {
+			const analytics = buildReplayPhaseAnalytics({
+				telemetry: [
+					point(0, 10, 100, direction * 0.1),
+					point(9, 10 + direction * 0.999, 100, direction * 0.1),
+					point(10, 10 + direction, 100, direction * 0.1),
+				],
+				repSummaries: [],
+				repBoundaries: [],
+			});
+
+			expect(analytics.segments).toHaveLength(1);
+			expect(analytics.segments[0]).toMatchObject({
+				phase,
+				startMs: 0,
+				endMs: 10,
+				deltaMm: direction,
+				avgVelocityMps: direction * 0.1,
+				energyJ: 0.1,
+			});
+		},
+	);
+
 	it("accumulates gradual sub-millimeter samples until real movement is present", () => {
 		const analytics = buildReplayPhaseAnalytics({
 			telemetry: [

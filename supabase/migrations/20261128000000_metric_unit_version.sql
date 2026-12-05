@@ -1,5 +1,7 @@
 -- Issue 552: additive nullable provenance; no historical values inferred.
 ALTER TABLE public.workout_sessions ADD COLUMN IF NOT EXISTS metric_unit_version smallint;
+-- Minted by the Edge per push (not derived from a device clock).
+ALTER TABLE public.workout_sessions ADD COLUMN IF NOT EXISTS child_write_token uuid;
 ALTER TABLE public.rep_summaries ADD COLUMN IF NOT EXISTS metric_unit_version smallint;
 DO $$ BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid = 'public.workout_sessions'::regclass AND conname = 'workout_sessions_metric_unit_version_check') THEN
@@ -9,17 +11,26 @@ DO $$ BEGIN
     ALTER TABLE public.rep_summaries ADD CONSTRAINT rep_summaries_metric_unit_version_check CHECK (metric_unit_version IN (1, 2));
   END IF;
 END $$;
--- Refuse unknown overwrites of known provenance atomically for old clients too.
+-- Preserve known unit-sensitive values while accepting unrelated legacy edits.
 CREATE OR REPLACE FUNCTION public.guard_session_metric_unit_version()
 RETURNS trigger LANGUAGE plpgsql SET search_path = public AS $$
 BEGIN
+  -- A direct upsert by a pre-token Edge deployment omits BOTH new columns:
+  -- PostgreSQL keeps their old values, even as it replaces the metric values.
+  IF OLD.child_write_token IS NOT DISTINCT FROM NEW.child_write_token
+     AND OLD.metric_unit_version IS NOT DISTINCT FROM NEW.metric_unit_version THEN
+    NEW.child_write_token := NULL;
+    NEW.metric_unit_version := NULL;
+  END IF;
   IF OLD.metric_unit_version IS NOT NULL AND NEW.metric_unit_version IS NULL THEN
-    RAISE EXCEPTION 'refusing unknown metric unit version over known provenance' USING ERRCODE = '23514';
+    NEW.metric_unit_version := OLD.metric_unit_version;
+    NEW.avg_velocity_mps := OLD.avg_velocity_mps;
+    NEW.peak_force_n := OLD.peak_force_n;
   END IF;
   RETURN NEW;
 END $$;
 DROP TRIGGER IF EXISTS guard_session_metric_unit_version ON public.workout_sessions;
-CREATE TRIGGER guard_session_metric_unit_version BEFORE UPDATE ON public.workout_sessions
+CREATE TRIGGER guard_session_metric_unit_version BEFORE UPDATE OF client_updated_at, metric_unit_version ON public.workout_sessions
 FOR EACH ROW EXECUTE FUNCTION public.guard_session_metric_unit_version();
 
 CREATE OR REPLACE FUNCTION public.upsert_workout_session_lww(p_rows jsonb)
@@ -46,7 +57,7 @@ BEGIN
       avg_velocity_mps, avg_asymmetry_pct, velocity_loss_pct, dominant_side,
       strength_profile, form_score, deload_warnings, rom_violations,
       spotter_activations, peak_force_n, estimated_calories, heaviest_lift_kg,
-      eccentric_load, echo_level, metric_unit_version, updated_at, client_updated_at
+      eccentric_load, echo_level, metric_unit_version, child_write_token, updated_at, client_updated_at
     ) VALUES (
       rec.id, rec.user_id, rec.local_profile_id, rec.name, rec.notes,
       COALESCE(rec.started_at, NOW()),
@@ -61,7 +72,7 @@ BEGIN
       rec.strength_profile, rec.form_score, rec.deload_warnings,
       rec.rom_violations, rec.spotter_activations, rec.peak_force_n,
       rec.estimated_calories, rec.heaviest_lift_kg, rec.eccentric_load,
-      rec.echo_level, rec.metric_unit_version, NOW(), v_incoming
+      rec.echo_level, rec.metric_unit_version, rec.child_write_token, NOW(), v_incoming
     )
     ON CONFLICT (id) DO UPDATE SET
       name              = EXCLUDED.name,
@@ -92,6 +103,7 @@ BEGIN
       eccentric_load    = EXCLUDED.eccentric_load,
       echo_level        = EXCLUDED.echo_level,
       metric_unit_version = EXCLUDED.metric_unit_version,
+      child_write_token  = EXCLUDED.child_write_token,
       updated_at        = NOW(),
       client_updated_at = EXCLUDED.client_updated_at
     -- R-13: never write across owners, whatever the Edge pre-check saw.
