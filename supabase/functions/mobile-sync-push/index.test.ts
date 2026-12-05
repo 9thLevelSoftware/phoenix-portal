@@ -1833,6 +1833,43 @@ function singleSessionPushBody(
   };
 }
 
+Deno.test("issue 552: reject tagged children until SQL persists their provenance", async () => {
+  for (const kind of ["rep", "sample"]) {
+    const body = validNestedRelationshipBody();
+    const session = (body.sessions as Record<string, unknown>[])[0];
+    const exercise = (session.exercises as Record<string, unknown>[])[0];
+    const set = (exercise.sets as Record<string, unknown>[])[0];
+    if (kind === "rep") {
+      ((set.repSummaries as Record<string, unknown>[])[0]).metric_unit_version = 2;
+    } else {
+      body.telemetry = [{ id: "abcdef00-0000-4000-8000-0000000000a4", setId: set.id, timestampMs: 10, metric_unit_version: 2 }];
+    }
+    const harness = makeHarness();
+    const response = await harness.handler(requestFromBody(body));
+    assertEquals(response.status, 400, `${kind} must not be acknowledged with a discarded marker`);
+    assertEquals(harness.adminRpcCalls.some((call) => call.name === "replace_session_children"), false);
+  }
+});
+
+for (const syncLwwEnabled of [false, true]) {
+  Deno.test(`issue 552: session unit marker reaches ${syncLwwEnabled ? "LWW" : "direct"} parent writer`, async () => {
+    const harness = makeHarness(undefined, { syncLwwEnabled });
+    const body = singleSessionPushBody();
+    const session = (body.sessions as Record<string, unknown>[])[0];
+    session.metric_unit_version = 2;
+    session.avgVelocityMps = 0.1;
+    const response = await harness.handler(requestFromBody(body));
+    assertEquals(response.status, 200);
+    const rows = syncLwwEnabled
+      ? harness.adminRpcCalls.find((call) => call.name === "upsert_workout_session_lww")?.args.p_rows
+      : harness.adminWritePayloads.find((call) => call.table === "workout_sessions" && call.method === "upsert")?.payload;
+    assert(rows, "parent write must execute");
+    const row = (rows as Record<string, unknown>[])[0];
+    assertEquals(row.avg_velocity_mps, 0.1);
+    assertEquals(row.metric_unit_version, 2);
+  });
+}
+
 function assertStoppedAtSubscriptionGate(harness: PushHarness): void {
   assertEquals(harness.adminConstructionCount.value, 1);
   assertEquals(harness.adminFromCalls, ["subscriptions"]);

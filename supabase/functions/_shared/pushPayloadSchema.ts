@@ -166,6 +166,9 @@ function nullableField<T extends z.ZodTypeAny>(item: T) {
 
 const repSummaryFields = z.object({
 	id: uuid,
+	// Fail closed until the atomic child writer stores provenance. Never ACK a
+	// marker that the SQL replacement currently discards.
+	metric_unit_version: nullableField(z.never()),
 	setId: uuid,
 	repNumber: nonNegInt,
 	meanVelocityMps: nullableField(z.number()),
@@ -244,6 +247,7 @@ const exerciseSchema = z.object({
 
 const sessionSchema = z.object({
 	id: uuid,
+	metric_unit_version: nullableField(z.union([z.literal(1), z.literal(2)])),
 	userId: z.string(),
 	name: nullableField(z.string()),
 	startedAt: datetimeWithDefault(() => new Date().toISOString()),
@@ -283,6 +287,8 @@ const sessionSchema = z.object({
 
 const repTelemetrySchema = z.object({
 	id: uuid,
+	// The per-set telemetry store cannot yet persist per-sample markers.
+	metric_unit_version: nullableField(z.never()),
 	setId: uuid,
 	timestampMs: nonNegNumber,
 	forceN: nullableField(z.number()),

@@ -881,6 +881,9 @@ async function mobileSyncPullHandler(
           workoutMode: ws.workout_mode,
           routineSessionId: ws.routine_session_id,
           notes: ws.notes ?? null,
+          ...(Object.hasOwn(ws, 'metric_unit_version')
+            ? { metric_unit_version: ws.metric_unit_version ?? null }
+            : {}),
           // Phase 3.3 (audit item #1): the canonical LWW key for the
           // mobile-side LWW pull merge gate. Mobile parses this via
           // kotlin.time.Instant in PortalPullAdapter and feeds it to
@@ -938,6 +941,7 @@ async function mobileSyncPullHandler(
                 id: rs.id,
                 setId: rs.set_id,
                 repNumber: rs.rep_number,
+                metric_unit_version: rs.metric_unit_version ?? null,
                 meanVelocityMps: rs.mean_velocity_mps,
                 peakVelocityMps: rs.peak_velocity_mps,
                 meanForceN: rs.mean_force_n,

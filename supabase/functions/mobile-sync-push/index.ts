@@ -2538,6 +2538,7 @@ async function mobileSyncPushHandler(
         workout_mode: s.workoutMode,
         routine_session_id: s.routineSessionId,
         notes: s.notes,
+        metric_unit_version: s.metric_unit_version ?? null,
         // Session enrichment (GAPs 3-6) — null-safe for older mobile clients
         avg_velocity_mps: s.avgVelocityMps ?? null,
         avg_asymmetry_pct: s.avgAsymmetryPct ?? null,
@@ -2722,6 +2723,7 @@ async function mobileSyncPushHandler(
                 set_id: r.setId,
                 user_id: userId,
                 rep_number: r.repNumber,
+                metric_unit_version: r.metric_unit_version ?? null,
                 mean_velocity_mps: r.meanVelocityMps,
                 peak_velocity_mps: r.peakVelocityMps,
                 mean_force_n: r.meanForceN,
@@ -2768,6 +2770,7 @@ async function mobileSyncPushHandler(
           set_id: t.setId,
           user_id: userId,
           timestamp_ms: t.timestampMs,
+          metric_unit_version: t.metric_unit_version ?? null,
           force_n: t.forceN,
           velocity_mps: t.velocityMps,
           position_mm: t.positionMm,
