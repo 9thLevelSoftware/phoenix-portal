@@ -346,7 +346,10 @@ BEGIN
             'mean_velocity_mps', x.mean_velocity_mps, 'peak_velocity_mps', x.peak_velocity_mps,
             'mean_force_n', x.mean_force_n, 'peak_force_n', x.peak_force_n,
             'left_force_avg', x.left_force_avg, 'right_force_avg', x.right_force_avg, 'rom_mm', x.rom_mm
-          ) END AS metric_pair
+          ) END AS metric_pair,
+          CASE WHEN x.metric_unit_version IS NOT NULL AND x.power_method <> 'LEGACY_UNKNOWN_V0'
+            THEN jsonb_build_object('power_method', x.power_method, 'power_watts', x.power_watts,
+                                    'peak_power_watts', x.peak_power_watts) END AS known_power
         FROM pg_temp.rsc_set_map_552 m JOIN public.rep_summaries x ON x.set_id = m.old_set_id
         WHERE x.user_id = p_user_id
       ), fallback AS (
@@ -354,7 +357,10 @@ BEGIN
           AND NOT EXISTS (SELECT FROM incoming i WHERE i.id = s.id)
       )
       SELECT jsonb_agg(CASE WHEN n.j->>'metric_unit_version' IS NULL
-          THEN n.j || coalesce(exact.metric_pair, f.metric_pair, '{}'::jsonb) ELSE n.j END)
+          THEN n.j || coalesce(exact.metric_pair, f.metric_pair, '{}'::jsonb)
+                   || CASE WHEN coalesce(n.j->>'power_method', 'LEGACY_UNKNOWN_V0') = 'LEGACY_UNKNOWN_V0'
+                      THEN coalesce(exact.known_power, f.known_power, '{}'::jsonb) ELSE '{}'::jsonb END
+          ELSE n.j END)
         INTO p_rep_summaries
       FROM incoming n
       LEFT JOIN stored exact ON exact.new_set_id = n.set_id AND exact.id = n.id
