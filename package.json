@@ -115,10 +115,10 @@
     "undici": "^7.29.0",
     "sharp": "$sharp",
     "@sentry/bundler-plugins": {
-      "glob": "^14.0.4"
+      "glob": "^14.0.7"
     },
     "workbox-build": {
-      "glob": "^14.0.4"
+      "glob": "^14.0.7"
     }
   },
   "devDependencies": {
