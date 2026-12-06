@@ -1227,20 +1227,21 @@ Deno.test("a completed workout is written with its final sets in the completion 
   const response = await harness.handler(requestFromBody(body));
   assertEquals(response.status, 200, JSON.stringify(await json(response)));
   const call = harness.adminRpcCalls.find((entry) =>
-    entry.name === "replace_session_children_with_completion"
+    entry.name === "replace_session_children_checked"
   );
   assertEquals(call?.args.p_completions, [{
     id: SESSION_ID,
     client_updated_at: completedAt,
     completed_at: completedAt,
   }]);
+
   assertEquals((call?.args.p_sets as Array<{ id: string }>).map((set) => set.id), [
     SET_ID,
   ]);
 });
 
 Deno.test("a rejected session parent gets no component replacement and no per-table child writes", async () => {
-  const body = validNestedRelationshipBody();
+  const { body } = mixedMetricUnitBody();
   Object.assign((body.sessions as Array<Record<string, unknown>>)[0], {
     completedAt: "2026-09-20T12:00:00.000Z",
   });
@@ -1268,6 +1269,8 @@ Deno.test("a rejected session parent gets no component replacement and no per-ta
   assertEquals(response.status, 200, JSON.stringify(responseBody));
   assertEquals(responseBody.sessionsInserted, 0);
   assertEquals(responseBody.exercisesInserted, 0);
+  assertEquals(responseBody.repSummariesInserted, 0);
+  assertEquals(responseBody.telemetryInserted, 0);
   assertEquals(responseBody.acknowledgedWorkoutSessionIds, []);
   const sessionRejections = (responseBody.rejections as {
     sessions: unknown[];
@@ -1412,7 +1415,7 @@ Deno.test("component tombstone filters only the named exercise under a grouped p
   assertEquals(response.status, 200, JSON.stringify(responseBody));
 
   const replaceCall = harness.adminRpcCalls.find((call) =>
-    call.name === "replace_session_children"
+    call.name === "replace_session_children_checked"
   );
   // The parent session itself is not blocked, so it is still replaced.
   assertEquals(replaceCall?.args.p_session_ids, [session.id]);
@@ -1833,6 +1836,79 @@ function singleSessionPushBody(
   };
 }
 
+function mixedMetricUnitBody() {
+  const body = validNestedRelationshipBody();
+  const session = (body.sessions as Record<string, unknown>[])[0];
+  const exercise = (session.exercises as Record<string, unknown>[])[0];
+  const set = (exercise.sets as Record<string, unknown>[])[0];
+  session.metric_unit_version = 2;
+  const versions = [{ metric_unit_version: 1 }, {}, { metric_unit_version: 2 }, { metric_unit_version: null }];
+  const reps = versions.map((version, i) => ({
+    id: crypto.randomUUID(), setId: set.id, repNumber: i + 1, romMm: 12, ...version,
+  }));
+  const samples = versions.toReversed().map((version, i) => ({
+    id: crypto.randomUUID(), setId: set.id, timestampMs: i, positionMm: 7, ...version,
+  }));
+  set.repSummaries = reps;
+  body.telemetry = samples;
+  return { body, session, reps, samples };
+}
+
+for (const syncLwwEnabled of [false, true]) {
+  Deno.test(`issue 552: mixed per-row markers reach child writer (LWW=${syncLwwEnabled})`, async () => {
+    const { body, session, reps, samples } = mixedMetricUnitBody();
+    session.updatedAt = "2026-07-11T12:05:00.000Z";
+    const harness = makeHarness(undefined, { syncLwwEnabled });
+    const response = await harness.handler(requestFromBody(body));
+    assertEquals(response.status, 200, JSON.stringify(await json(response)));
+    const args = harness.adminRpcCalls.find((call) => call.name === "replace_session_children_checked")?.args;
+    assert(args);
+    const rows = syncLwwEnabled
+      ? harness.adminRpcCalls.find((call) => call.name === "upsert_workout_session_lww")?.args.p_rows
+      : harness.adminWritePayloads.find((call) => call.table === "workout_sessions" && call.method === "upsert")?.payload;
+    const parent = (rows as Record<string, unknown>[])[0];
+    assert(typeof parent.child_write_token === "string" && parent.child_write_token.length > 0);
+    assertEquals(args.p_parent_write_token, parent.child_write_token);
+    assertEquals(args.p_completions, []);
+    const repRows = args.p_rep_summaries as Record<string, unknown>[];
+    const sampleRows = args.p_rep_telemetry as Record<string, unknown>[];
+    assertEquals(repRows.map((r) => [r.id, r.metric_unit_version, r.rom_mm]),
+      reps.map((r) => [r.id, r.metric_unit_version ?? null, r.romMm]));
+    assertEquals(sampleRows.map((s) => [s.id, s.metric_unit_version, s.position_mm]),
+      samples.map((s) => [s.id, s.metric_unit_version ?? null, s.positionMm]));
+  });
+}
+
+Deno.test("issue 552: invalid marker at any level fails before writes", async () => {
+  for (const kind of ["session", "rep", "sample"]) {
+    const { body, session, reps, samples } = mixedMetricUnitBody();
+    Object.assign(kind === "session" ? session : kind === "rep" ? reps[0] : samples[0], { metric_unit_version: 3 });
+    const harness = makeHarness();
+    const response = await harness.handler(requestFromBody(body));
+    assertEquals(response.status, 400);
+    assertEquals(harness.adminWriteCalls, []);
+    assert(!harness.adminRpcCalls.some((call) => call.name.startsWith("replace_session_children")));
+  }
+});
+
+for (const syncLwwEnabled of [false, true]) {
+  Deno.test(`issue 552: session unit marker reaches ${syncLwwEnabled ? "LWW" : "direct"} parent writer`, async () => {
+    const harness = makeHarness(undefined, { syncLwwEnabled });
+    const body = singleSessionPushBody();
+    const session = (body.sessions as Record<string, unknown>[])[0];
+    const markers = [{}, { metric_unit_version: null }, { metric_unit_version: 1 }, { metric_unit_version: 2 }];
+    body.sessions = markers.map((marker) => ({ ...session, id: crypto.randomUUID(), avgVelocityMps: 0.1, ...marker }));
+    const response = await harness.handler(requestFromBody(body));
+    assertEquals(response.status, 200);
+    const rows = syncLwwEnabled
+      ? harness.adminRpcCalls.find((call) => call.name === "upsert_workout_session_lww")?.args.p_rows
+      : harness.adminWritePayloads.find((call) => call.table === "workout_sessions" && call.method === "upsert")?.payload;
+    assert(rows, "parent write must execute");
+    assertEquals((rows as Record<string, unknown>[]).map((r) => [r.avg_velocity_mps, r.metric_unit_version]),
+      [[0.1, null], [0.1, null], [0.1, 1], [0.1, 2]]);
+  });
+}
+
 function assertStoppedAtSubscriptionGate(harness: PushHarness): void {
   assertEquals(harness.adminConstructionCount.value, 1);
   assertEquals(harness.adminFromCalls, ["subscriptions"]);
@@ -1918,7 +1994,7 @@ Deno.test("subscription gate: the same body from an EMBER user is written with 2
     SYNC_LWW_ENABLED
       ? "rpc:upsert_workout_session_lww"
       : "write:workout_sessions:upsert",
-    "rpc:replace_session_children",
+    "rpc:replace_session_children_checked",
     "rpc:recompute_gamification_stats",
     "realtime:setAuth",
     "realtime:httpSend",
@@ -3616,7 +3692,7 @@ Deno.test("session children replace failure returns a retryable 503 partial writ
   // the children for good — it must be a retryable 503.
   const harness = makeHarness(undefined, {
     rpcBehavior: async (name) => {
-      if (name === "replace_session_children") {
+      if (name === "replace_session_children_checked") {
         return { data: null, error: INJECTED_DB_ERROR };
       }
       return undefined;
@@ -8188,7 +8264,7 @@ Deno.test("Issue #99: three-batch epoch-zero Old School history is digested", as
   // carries the same per-batch component ids the retired
   // `upsert_workout_sessions_with_components` `p_component_ids` did.
   const replaceCalls = harness.adminRpcCalls.filter((call) =>
-    call.name === "replace_session_children"
+    call.name === "replace_session_children_checked"
   );
   assertEquals(replaceCalls.length, 3);
   assertEquals(
@@ -8252,7 +8328,7 @@ for (const store of ["set_telemetry", "rep_telemetry_legacy"]) {
     assertEquals(response.status, 400, JSON.stringify(body));
     assertEquals(body, { error: "Refused: existing rep_telemetry row belongs to another user" });
     assertEquals(
-      harness.adminRpcCalls.filter((call) => call.name === "replace_session_children"),
+      harness.adminRpcCalls.filter((call) => call.name === "replace_session_children_checked"),
       [],
     );
   });
@@ -8322,7 +8398,7 @@ for (const table of DIRECT_OWNERSHIP_TABLES) {
     );
     assertEquals(
       harness.adminRpcCalls.filter((call) =>
-        call.name === "replace_session_children"
+        call.name === "replace_session_children_checked"
       ),
       [],
     );
@@ -8420,7 +8496,7 @@ Deno.test("a library row wins a name tie with the caller's custom row", async ()
   assertEquals(response.status, 200);
 
   const replace = harness.adminRpcCalls.find((call) =>
-    call.name === "replace_session_children"
+    call.name === "replace_session_children_checked"
   );
   assert(replace);
   assertEquals(
@@ -11300,7 +11376,7 @@ Deno.test("PR 24: exercise_progress rows ride in replace_session_children as p_p
     // LWW upserts in particular) falls through to the harness defaults, so
     // this test asserts the same thing under both values of SYNC_LWW_ENABLED.
     rpcBehavior: async (name) =>
-      name === "replace_session_children"
+      name === "replace_session_children_checked"
         ? { data: { exercise_progress: 2 }, error: null }
         : undefined,
   });
@@ -11378,7 +11454,7 @@ Deno.test("PR 24: exercise_progress rows ride in replace_session_children as p_p
 
   assertEquals(response.status, 200, JSON.stringify(responseBody));
   const replaceCalls = harness.adminRpcCalls.filter((call) =>
-    call.name === "replace_session_children"
+    call.name === "replace_session_children_checked"
   );
   assertEquals(replaceCalls.length, 1);
   assertEquals(replaceCalls[0].args.p_session_ids, [SESSION_ID]);
@@ -11448,7 +11524,7 @@ Deno.test("PR 24: an accepted session with no progress rows still sends p_progre
 
   assertEquals(response.status, 200);
   const replaceCalls = harness.adminRpcCalls.filter((call) =>
-    call.name === "replace_session_children"
+    call.name === "replace_session_children_checked"
   );
   assertEquals(replaceCalls.length, 1);
   assertEquals(replaceCalls[0].args.p_progress, []);
@@ -11473,7 +11549,7 @@ Deno.test("PR 24: with LWW on, a rejected session is in neither p_session_ids no
           error: null,
         };
       }
-      if (name === "replace_session_children") {
+      if (name === "replace_session_children_checked") {
         return { data: { exercise_progress: 1 }, error: null };
       }
       return { data: [], error: null };
@@ -11513,7 +11589,7 @@ Deno.test("PR 24: with LWW on, a rejected session is in neither p_session_ids no
     [{ id: rejectedId, serverUpdatedAt: "2026-01-21T00:00:00.000Z" }],
   );
   const replaceCalls = harness.adminRpcCalls.filter((call) =>
-    call.name === "replace_session_children"
+    call.name === "replace_session_children_checked"
   );
   assertEquals(replaceCalls.length, 1);
   assertEquals(replaceCalls[0].args.p_session_ids, [acceptedId]);
@@ -11588,7 +11664,7 @@ for (const syncLwwEnabled of [false, true]) {
 
     assertEquals(response.status, 200, await response.text());
     const replaceCalls = harness.adminRpcCalls.filter((call) =>
-      call.name === "replace_session_children"
+      call.name === "replace_session_children_checked"
     );
     assertEquals(replaceCalls.length, 1);
     assertEquals(
@@ -11931,7 +12007,7 @@ Deno.test("case-variant UUID hierarchy keeps children, telemetry and the routine
   const responseBody = await json(response);
 
   assertEquals(response.status, 200, JSON.stringify(responseBody));
-  const replace = harness.adminRpcCalls.find((call) => call.name === "replace_session_children");
+  const replace = harness.adminRpcCalls.find((call) => call.name === "replace_session_children_checked");
   assert(replace);
   assertEquals((replace.args.p_exercises as unknown[]).length, 1);
   assertEquals((replace.args.p_sets as unknown[]).length, 1);
@@ -12200,7 +12276,7 @@ Deno.test(`profile guard (LWW=${SYNC_LWW_ENABLED}): rows held by the default pro
   assertEquals(parentWriteIds(harness, "routines"), []);
   assertEquals(upsertedRows(harness, "routine_exercises"), []);
   assertEquals(
-    harness.adminRpcCalls.filter((call) => call.name === "replace_session_children"),
+    harness.adminRpcCalls.filter((call) => call.name === "replace_session_children_checked"),
     [],
   );
 });
@@ -12568,7 +12644,7 @@ function writtenSessionRows(harness: PushHarness): Array<Record<string, unknown>
 
 function writtenProgressRows(harness: PushHarness): Array<Record<string, unknown>> {
   return harness.adminRpcCalls
-    .filter((call) => call.name === "replace_session_children")
+    .filter((call) => call.name === "replace_session_children_checked")
     .flatMap((call) => (call.args.p_progress ?? []) as Array<Record<string, unknown>>);
 }
 

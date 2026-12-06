@@ -17,9 +17,11 @@ ON CONFLICT (id) DO NOTHING;
 UPDATE public.profiles SET leaderboard_participation = true
  WHERE id = '26262626-0000-4000-8000-000000000001';
 
+-- Both historical sessions must land on the same UTC date: the streak under
+-- test is one day regardless of when CI runs (including 01:00–02:00 UTC).
 INSERT INTO public.workout_sessions (user_id, name, started_at, total_volume) VALUES
-    ('26262626-0000-4000-8000-000000000001', 'honest', now() - interval '1 hour', 500),
-    ('26262626-0000-4000-8000-000000000001', 'fabricated volume', now() - interval '2 hours', 1e12);
+    ('26262626-0000-4000-8000-000000000001', 'honest', date_trunc('day', now(), 'UTC') - interval '12 hours', 500),
+    ('26262626-0000-4000-8000-000000000001', 'fabricated volume', date_trunc('day', now(), 'UTC') - interval '11 hours', 1e12);
 -- 40 sessions on consecutive future dates.
 INSERT INTO public.workout_sessions (user_id, name, started_at, total_volume)
 SELECT '26262626-0000-4000-8000-000000000001', 'future', now() + (g || ' days')::interval, 10

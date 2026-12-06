@@ -105,6 +105,8 @@ export function createSessionFixture(
 		local_profile_id: null,
 		client_updated_at: DEFAULT_TIMESTAMP,
 		completed_at: null,
+		metric_unit_version: null,
+		child_write_token: null,
 
 		// Session enrichment fields (GAPs 3-6)
 		avg_velocity_mps: 0.65,
@@ -207,6 +209,7 @@ export function createRepSummaryFixture(
 		set_id: overrides.set_id ?? nextTestUuid(),
 		user_id: overrides.user_id ?? DEFAULT_USER_ID,
 		rep_number: 1,
+		metric_unit_version: null,
 		mean_velocity_mps: 0.65,
 		peak_velocity_mps: 0.85,
 		mean_force_n: 450,

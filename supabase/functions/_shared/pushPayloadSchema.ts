@@ -164,8 +164,13 @@ function nullableField<T extends z.ZodTypeAny>(item: T) {
 
 // ─── Nested DTOs ─────────────────────────────────────────────────────────
 
+// Unknown is not legacy: preserve each row's own marker without inferring it
+// from the containing session, rep, or the magnitude of a measurement.
+const metricUnitVersion = nullableField(z.union([z.literal(1), z.literal(2)]));
+
 const repSummaryFields = z.object({
 	id: uuid,
+	metric_unit_version: metricUnitVersion,
 	setId: uuid,
 	repNumber: nonNegInt,
 	meanVelocityMps: nullableField(z.number()),
@@ -244,6 +249,7 @@ const exerciseSchema = z.object({
 
 const sessionSchema = z.object({
 	id: uuid,
+	metric_unit_version: metricUnitVersion,
 	userId: z.string(),
 	name: nullableField(z.string()),
 	startedAt: datetimeWithDefault(() => new Date().toISOString()),
@@ -283,6 +289,7 @@ const sessionSchema = z.object({
 
 const repTelemetrySchema = z.object({
 	id: uuid,
+	metric_unit_version: metricUnitVersion,
 	setId: uuid,
 	timestampMs: nonNegNumber,
 	forceN: nullableField(z.number()),

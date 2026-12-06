@@ -2518,6 +2518,8 @@ async function mobileSyncPushHandler(
     // =========================================================================
     if (payload.sessions && payload.sessions.length > 0) {
       // --- 4a. Upsert workout_sessions ---
+      // A fresh token distinguishes even two pushes with the same client clock.
+      const parentWriteToken = crypto.randomUUID();
       const sessionRows = payload.sessions
         .filter((s) => !blockedWorkoutSessionIds.has(s.id))
         .map((s) => ({
@@ -2538,6 +2540,8 @@ async function mobileSyncPushHandler(
         workout_mode: s.workoutMode,
         routine_session_id: s.routineSessionId,
         notes: s.notes,
+        metric_unit_version: s.metric_unit_version ?? null,
+        child_write_token: parentWriteToken,
         // Session enrichment (GAPs 3-6) — null-safe for older mobile clients
         avg_velocity_mps: s.avgVelocityMps ?? null,
         avg_asymmetry_pct: s.avgAsymmetryPct ?? null,
@@ -2722,6 +2726,7 @@ async function mobileSyncPushHandler(
                 set_id: r.setId,
                 user_id: userId,
                 rep_number: r.repNumber,
+                metric_unit_version: r.metric_unit_version ?? null,
                 mean_velocity_mps: r.meanVelocityMps,
                 peak_velocity_mps: r.peakVelocityMps,
                 mean_force_n: r.meanForceN,
@@ -2768,6 +2773,7 @@ async function mobileSyncPushHandler(
           set_id: t.setId,
           user_id: userId,
           timestamp_ms: t.timestampMs,
+          metric_unit_version: t.metric_unit_version ?? null,
           force_n: t.forceN,
           velocity_mps: t.velocityMps,
           position_mm: t.positionMm,
@@ -2830,18 +2836,17 @@ async function mobileSyncPushHandler(
         const childRows = {
           p_user_id: userId,
           p_session_ids: affectedSessionIds,
+          // Recheck ownership of the parent write under lock before replacing
+          // any children; another push may have won since the parent commit.
+          p_parent_write_token: parentWriteToken,
+          p_completions: completions,
           p_exercises: dedupedExerciseRows,
           p_sets: dedupedSetRows,
           p_rep_summaries: dedupedRepRows,
           p_rep_telemetry: dedupedTelemetryRows,
           p_progress: progressRows,
         };
-        const { data: replaceData, error: replaceErr } = completions.length > 0
-          ? await db.rpc('replace_session_children_with_completion', {
-            ...childRows,
-            p_completions: completions,
-          })
-          : await db.rpc('replace_session_children', childRows);
+        const { data: replaceData, error: replaceErr } = await db.rpc('replace_session_children_checked', childRows);
         if (replaceErr) {
           throw new PartialWriteRetryError('session children replace', replaceErr);
         }
