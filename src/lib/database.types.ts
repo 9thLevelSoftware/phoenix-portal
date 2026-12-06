@@ -1541,6 +1541,7 @@ export type Database = {
 					left_force_avg: number | null;
 					mean_force_n: number | null;
 					mean_velocity_mps: number | null;
+					metric_unit_version: number | null;
 					peak_force_n: number | null;
 					peak_power_watts: number | null;
 					peak_velocity_mps: number | null;
@@ -1561,6 +1562,7 @@ export type Database = {
 					left_force_avg?: number | null;
 					mean_force_n?: number | null;
 					mean_velocity_mps?: number | null;
+					metric_unit_version?: number | null;
 					peak_force_n?: number | null;
 					peak_power_watts?: number | null;
 					peak_velocity_mps?: number | null;
@@ -1580,6 +1582,7 @@ export type Database = {
 					left_force_avg?: number | null;
 					mean_force_n?: number | null;
 					mean_velocity_mps?: number | null;
+					metric_unit_version?: number | null;
 					peak_force_n?: number | null;
 					peak_power_watts?: number | null;
 					peak_velocity_mps?: number | null;
@@ -1990,6 +1993,7 @@ export type Database = {
 					created_at: string;
 					force_n: number[];
 					ids: string[];
+					metric_unit_versions: number[] | null;
 					position_mm: number[];
 					sample_count: number;
 					set_id: string;
@@ -2004,6 +2008,7 @@ export type Database = {
 					created_at?: string;
 					force_n: number[];
 					ids: string[];
+					metric_unit_versions?: number[] | null;
 					position_mm: number[];
 					sample_count: number;
 					set_id: string;
@@ -2017,6 +2022,7 @@ export type Database = {
 					created_at?: string;
 					force_n?: number[];
 					ids?: string[];
+					metric_unit_versions?: number[] | null;
 					position_mm?: number[];
 					sample_count?: number;
 					set_id?: string;
@@ -3097,6 +3103,7 @@ export type Database = {
 				Row: {
 					avg_asymmetry_pct: number | null;
 					avg_velocity_mps: number | null;
+					child_write_token: string | null;
 					client_updated_at: string | null;
 					completed_at: string | null;
 					deload_warnings: number | null;
@@ -3110,6 +3117,7 @@ export type Database = {
 					heaviest_lift_kg: number | null;
 					id: string;
 					local_profile_id: string | null;
+					metric_unit_version: number | null;
 					name: string | null;
 					notes: string | null;
 					peak_force_n: number | null;
@@ -3133,6 +3141,7 @@ export type Database = {
 				Insert: {
 					avg_asymmetry_pct?: number | null;
 					avg_velocity_mps?: number | null;
+					child_write_token?: string | null;
 					client_updated_at?: string | null;
 					completed_at?: string | null;
 					deload_warnings?: number | null;
@@ -3146,6 +3155,7 @@ export type Database = {
 					heaviest_lift_kg?: number | null;
 					id?: string;
 					local_profile_id?: string | null;
+					metric_unit_version?: number | null;
 					name?: string | null;
 					notes?: string | null;
 					peak_force_n?: number | null;
@@ -3168,6 +3178,7 @@ export type Database = {
 				Update: {
 					avg_asymmetry_pct?: number | null;
 					avg_velocity_mps?: number | null;
+					child_write_token?: string | null;
 					client_updated_at?: string | null;
 					completed_at?: string | null;
 					deload_warnings?: number | null;
@@ -3181,6 +3192,7 @@ export type Database = {
 					heaviest_lift_kg?: number | null;
 					id?: string;
 					local_profile_id?: string | null;
+					metric_unit_version?: number | null;
 					name?: string | null;
 					notes?: string | null;
 					peak_force_n?: number | null;
@@ -3251,6 +3263,7 @@ export type Database = {
 					cable: string | null;
 					force_n: number | null;
 					id: string | null;
+					metric_unit_version: number | null;
 					position_mm: number | null;
 					set_id: string | null;
 					timestamp_ms: number | null;
@@ -3262,6 +3275,7 @@ export type Database = {
 					cable?: string | null;
 					force_n?: number | null;
 					id?: string | null;
+					metric_unit_version?: number | null;
 					position_mm?: number | null;
 					set_id?: string | null;
 					timestamp_ms?: number | null;
@@ -3272,6 +3286,7 @@ export type Database = {
 					cable?: string | null;
 					force_n?: number | null;
 					id?: string | null;
+					metric_unit_version?: number | null;
 					position_mm?: number | null;
 					set_id?: string | null;
 					timestamp_ms?: number | null;
@@ -3285,6 +3300,7 @@ export type Database = {
 					cable: string | null;
 					force_n: number | null;
 					id: string | null;
+					metric_unit_version: number | null;
 					position_mm: number | null;
 					set_id: string | null;
 					timestamp_ms: number | null;
@@ -3296,6 +3312,7 @@ export type Database = {
 					cable?: string | null;
 					force_n?: number | null;
 					id?: string | null;
+					metric_unit_version?: number | null;
 					position_mm?: number | null;
 					set_id?: string | null;
 					timestamp_ms?: number | null;
@@ -3306,6 +3323,7 @@ export type Database = {
 					cable?: string | null;
 					force_n?: number | null;
 					id?: string | null;
+					metric_unit_version?: number | null;
 					position_mm?: number | null;
 					set_id?: string | null;
 					timestamp_ms?: number | null;
@@ -3926,6 +3944,7 @@ export type Database = {
 					heaviest_lift_kg: number;
 					id: string;
 					local_profile_id: string;
+					metric_unit_version: number;
 					name: string;
 					notes: string;
 					peak_force_n: number;
@@ -4160,6 +4179,20 @@ export type Database = {
 				Args: {
 					p_exercises: Json;
 					p_progress?: Json;
+					p_rep_summaries: Json;
+					p_rep_telemetry: Json;
+					p_session_ids: string[];
+					p_sets: Json;
+					p_user_id: string;
+				};
+				Returns: Json;
+			};
+			replace_session_children_checked: {
+				Args: {
+					p_completions: Json;
+					p_exercises: Json;
+					p_parent_write_token: string;
+					p_progress: Json;
 					p_rep_summaries: Json;
 					p_rep_telemetry: Json;
 					p_session_ids: string[];

@@ -292,12 +292,16 @@ export function parseMigrations(sqlTexts: string[]): Schema {
 	return schema;
 }
 
-/** Row columns per table from the generated `src/lib/database.types.ts`. */
+/** Row columns from one section of the generated `src/lib/database.types.ts`. */
 export function tableRowColumnsFromTypes(
 	source: string,
+	section: "Tables" | "Views" = "Tables",
 ): Map<string, Set<string>> {
-	const start = source.indexOf("Tables: {");
-	const end = source.indexOf("Views: {", start);
+	const start = source.indexOf(`${section}: {`);
+	const end = source.indexOf(
+		section === "Tables" ? "Views: {" : "Functions: {",
+		start,
+	);
 	const lines = source.slice(start, end).split("\n");
 	const tables = new Map<string, Set<string>>();
 	let current: string | null = null;

@@ -45,9 +45,12 @@ const migrationTexts = readdirSync(migrationsDir)
 	.sort()
 	.map((file) => readFileSync(join(migrationsDir, file), "utf8"));
 const schema = parseMigrations(migrationTexts);
-const typeColumns = tableRowColumnsFromTypes(
-	readFileSync(join(process.cwd(), "src/lib/database.types.ts"), "utf8"),
+const generatedSchema = readFileSync(
+	join(process.cwd(), "src/lib/database.types.ts"),
+	"utf8",
 );
+const typeColumns = tableRowColumnsFromTypes(generatedSchema);
+const viewColumns = tableRowColumnsFromTypes(generatedSchema, "Views");
 const typeUserIdTables = [...typeColumns]
 	.filter(([, columns]) => columns.has("user_id"))
 	.map(([table]) => table);
@@ -266,13 +269,27 @@ describe("user data manifest (R-31)", () => {
 			const types = typeColumns.get(entry.table);
 			const optional = entry.optionalColumns ?? [];
 			if (parsed) {
+				// rep_telemetry is a view; the lightweight DDL parser still sees its old table.
+				const columns =
+					entry.table === "rep_telemetry"
+						? viewColumns.get(entry.table)
+						: parsed.columns;
+				if (!columns) throw new Error(`missing schema for ${entry.table}`);
 				const listed = new Set(entry.columns);
-				for (const column of parsed.columns) {
+				for (const column of columns) {
+					// A server-side write fence, not user data; never expose it in an export.
+					if (
+						entry.table === "workout_sessions" &&
+						column === "child_write_token"
+					) {
+						expect(listed.has(column)).toBe(false);
+						continue;
+					}
 					if (!listed.has(column))
 						problems.push(`${entry.table}.${column} not exported`);
 				}
 				for (const column of entry.columns) {
-					if (!parsed.columns.has(column))
+					if (!columns.has(column))
 						problems.push(`${entry.table}.${column} not in migrations`);
 				}
 				for (const column of optional) {

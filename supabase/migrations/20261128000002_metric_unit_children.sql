@@ -90,7 +90,9 @@ BEGIN
      position_mm, cable, metric_unit_versions)
   VALUES (NEW.set_id, NEW.user_id, 1, ARRAY[v_id], ARRAY[NEW.timestamp_ms],
           ARRAY[NEW.force_n], ARRAY[NEW.velocity_mps], ARRAY[NEW.position_mm],
-          ARRAY[NEW.cable], ARRAY[NEW.metric_unit_version])
+          ARRAY[NEW.cable],
+          -- All-unknown stays NULL (header): no all-NULL array is materialized.
+          CASE WHEN NEW.metric_unit_version IS NOT NULL THEN ARRAY[NEW.metric_unit_version] END)
   ON CONFLICT (set_id) DO UPDATE SET
     sample_count = t.sample_count + 1,
     ids = t.ids || EXCLUDED.ids,
@@ -99,7 +101,11 @@ BEGIN
     velocity_mps = t.velocity_mps || EXCLUDED.velocity_mps,
     position_mm = t.position_mm || EXCLUDED.position_mm,
     cable = t.cable || EXCLUDED.cable,
-    metric_unit_versions = COALESCE(t.metric_unit_versions, array_fill(NULL::smallint, ARRAY[t.sample_count])) || EXCLUDED.metric_unit_versions,
+    metric_unit_versions = CASE
+      WHEN t.metric_unit_versions IS NULL AND EXCLUDED.metric_unit_versions IS NULL THEN NULL
+      ELSE COALESCE(t.metric_unit_versions, array_fill(NULL::smallint, ARRAY[t.sample_count]))
+           || COALESCE(EXCLUDED.metric_unit_versions, ARRAY[NULL::smallint])
+    END,
     updated_at = now()
   WHERE t.user_id = EXCLUDED.user_id;
   GET DIAGNOSTICS v_rows = ROW_COUNT;
@@ -591,7 +597,8 @@ BEGIN
                 COALESCE(array_agg(s.velocity_mps ORDER BY s.ord), '{}'),
                 COALESCE(array_agg(s.position_mm ORDER BY s.ord), '{}'),
                 COALESCE(array_agg(s.cable ORDER BY s.ord), '{}'),
-                COALESCE(array_agg(s.metric_unit_version ORDER BY s.ord), '{}'),
+                CASE WHEN bool_or(s.metric_unit_version IS NOT NULL)
+                     THEN array_agg(s.metric_unit_version ORDER BY s.ord) END,
                 now()
          FROM unnest(t.ids, t.timestamp_ms, t.force_n, t.velocity_mps,
                      t.position_mm, t.cable, t.metric_unit_versions) WITH ORDINALITY
@@ -661,7 +668,8 @@ BEGIN
          array_agg(w.velocity_mps ORDER BY w.timestamp_ms, w.id),
          array_agg(w.position_mm ORDER BY w.timestamp_ms, w.id),
          array_agg(w.cable ORDER BY w.timestamp_ms, w.id),
-         array_agg(w.metric_unit_version ORDER BY w.timestamp_ms, w.id)
+         CASE WHEN bool_or(w.metric_unit_version IS NOT NULL)
+              THEN array_agg(w.metric_unit_version ORDER BY w.timestamp_ms, w.id) END
   FROM pg_temp.rsc_telemetry_write w
   GROUP BY w.set_id, w.user_id;
 

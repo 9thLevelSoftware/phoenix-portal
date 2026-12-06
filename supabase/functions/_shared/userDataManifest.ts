@@ -308,6 +308,8 @@ export const USER_DATA_MANIFEST: readonly UserDataTable[] = [
 		"workout_mode",
 		"notes",
 		"routine_session_id",
+		// Include unit provenance, but never the server-only child_write_token.
+		"metric_unit_version",
 		"avg_velocity_mps",
 		"avg_asymmetry_pct",
 		"velocity_loss_pct",
@@ -357,6 +359,7 @@ export const USER_DATA_MANIFEST: readonly UserDataTable[] = [
 		"id",
 		"set_id",
 		"rep_number",
+		"metric_unit_version",
 		"mean_velocity_mps",
 		"peak_velocity_mps",
 		"mean_force_n",
@@ -373,8 +376,8 @@ export const USER_DATA_MANIFEST: readonly UserDataTable[] = [
 		"user_id",
 	]),
 	// A security_invoker VIEW since 20260925200000: one row per sample over
-	// set_telemetry plus any legacy rows not yet folded, with the same columns
-	// the table had, so the export is unchanged. The two backing tables are in
+	// set_telemetry plus any legacy rows not yet folded. Export the sample's
+	// unit marker alongside its measurements. The two backing tables are in
 	// EXCLUDED so no sample is exported twice.
 	owned("rep_telemetry", "cascade", [
 		"id",
@@ -384,6 +387,7 @@ export const USER_DATA_MANIFEST: readonly UserDataTable[] = [
 		"velocity_mps",
 		"position_mm",
 		"cable",
+		"metric_unit_version",
 		"user_id",
 	], {
 		// Keyset by sample id would unpack every set of the user per page (the
