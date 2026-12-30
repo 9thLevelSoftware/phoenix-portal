@@ -14,6 +14,8 @@ for (const path of ["/dashboard", "/recovery", "/challenges"]) {
 		await expect(page.locator("#main-content")).toHaveCSS("opacity", "1", {
 			timeout: 15_000,
 		});
-		await expect(page.locator("#main-content h1:visible").first()).toBeVisible();
+		await expect(
+			page.locator("#main-content h1:visible").first(),
+		).toBeVisible();
 	});
 }
