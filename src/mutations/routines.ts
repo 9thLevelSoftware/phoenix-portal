@@ -57,6 +57,8 @@ interface RoutineExerciseInput {
 	per_set_weights?: unknown;
 	per_set_rest?: unknown;
 	per_set_reps?: unknown;
+	per_set_echo_levels?: unknown;
+	warmup_sets?: unknown;
 	is_amrap?: boolean;
 	is_bodyweight?: boolean;
 	pr_percentage?: number | null;
@@ -127,6 +129,10 @@ export function toRoutineExerciseRows(
 		per_set_weights: normalizePerSetWeights(ex.per_set_weights),
 		per_set_rest: (ex.per_set_rest ?? null) as Json,
 		per_set_reps: (ex.per_set_reps ?? null) as Json,
+		// Phone-authored. The update RPC replaces every column, so leaving these
+		// out would erase the warm-ups and per-set Echo levels on the phone too.
+		per_set_echo_levels: (ex.per_set_echo_levels ?? null) as Json,
+		warmup_sets: (ex.warmup_sets ?? null) as string | null,
 		is_amrap: ex.is_amrap ?? false,
 		is_bodyweight: ex.is_bodyweight ?? false,
 		pr_percentage: ex.pr_percentage ?? null,
