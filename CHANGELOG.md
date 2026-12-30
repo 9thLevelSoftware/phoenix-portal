@@ -2,6 +2,7 @@
 
 ### Added
 
+- Workout review on session detail (Flame): each exercise of a routine workout beside the previous time, with a suggested weight that can be written into the routine and reaches the phone on its next sync.
 - Light theme alongside the default dark one: `ThemeProvider` (dark / light / system), a theme toggle in the desktop sidebar and the mobile More drawer, and `public/theme-boot.js` to apply the stored theme before first paint.
 - Design tokens: typography scale, spacing scale, soft-state backgrounds, `text-on-*` foregrounds, chart colours 1–8, podium colours, and per-theme elevation and scrollbar colours.
 - Card variants (default/elevated/inset/stat) with padding presets.
@@ -21,6 +22,7 @@
 
 ### Fixed
 
+- Saving a routine in the builder erased the warm-up sets and per-set Echo levels set on the phone.
 - A page opened cold could stay blank: the lazy page suspended mid-entrance and left the content at opacity 0.
 - Challenges: the current month's challenges are created automatically, ended ones are no longer offered, and reached or expired ones move to Past. A streak challenge keeps the longest run.
 - Recovery readiness uses the phone app's calculation (28-day baseline, workload ratio only), so both show the same score for the same training.

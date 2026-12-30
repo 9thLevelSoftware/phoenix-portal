@@ -28,6 +28,7 @@ import { Badge } from "@/app/components/ui/badge";
 import { Button } from "@/app/components/ui/button";
 import { Card } from "@/app/components/ui/card";
 import { Skeleton } from "@/app/components/ui/skeleton";
+import { WorkoutReviewCard } from "@/app/components/WorkoutReviewCard";
 import phoenixLogo from "@/assets/phoenix-logo-fallback.png";
 import { useSubscription } from "@/hooks/useSubscription";
 import { displayExerciseName } from "@/lib/exercise-display";
@@ -371,6 +372,12 @@ export function SessionDetail() {
 						</div>
 					</Card>
 				</motion.div>
+
+				{session.routine_name && (
+					<SubscriptionGate requiredTier="FLAME" fallback={null}>
+						<WorkoutReviewCard session={session} unit={unit} />
+					</SubscriptionGate>
+				)}
 
 				{/* Biomechanics Summary */}
 				{session.avg_velocity_mps != null && (

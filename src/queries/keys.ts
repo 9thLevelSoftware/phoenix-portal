@@ -19,6 +19,8 @@ export const queryKeys = {
 			[...queryKeys.workouts.all, "streak", userId] as const,
 		detail: (userId: string, sessionId: string) =>
 			[...queryKeys.workouts.all, "detail", userId, sessionId] as const,
+		review: (userId: string, sessionId: string) =>
+			[...queryKeys.workouts.all, "review", userId, sessionId] as const,
 		comparison: (userId: string, sessionAId: string, sessionBId: string) =>
 			[
 				...queryKeys.workouts.all,

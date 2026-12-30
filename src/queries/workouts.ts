@@ -205,7 +205,7 @@ type RawSessionTree = {
 };
 
 /** Session detail: session row plus nested exercises and sets. */
-const SESSION_DETAIL_EMBED = "*, exercises(*, sets(*))" as const;
+export const SESSION_DETAIL_EMBED = "*, exercises(*, sets(*))" as const;
 
 /**
  * Comparison: the same tree, plus the rep-summary columns the velocity
@@ -235,7 +235,10 @@ function flattenSessionTree(row: unknown) {
  * share the filter, the exercise/set ordering, and the per-level Zod parse.
  * The select string is the only difference between the two callers.
  */
-async function loadSessionEmbed(sessionId: string, select: SessionEmbedSelect) {
+export async function loadSessionEmbed(
+	sessionId: string,
+	select: SessionEmbedSelect,
+) {
 	const { data: session, error } = await supabase
 		.from("workout_sessions")
 		.select(select)
