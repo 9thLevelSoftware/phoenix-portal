@@ -3,6 +3,7 @@
 ### Added
 
 - Workout review on session detail (Flame): each exercise of a routine workout beside the previous time, with a suggested weight that can be written into the routine and reaches the phone on its next sync.
+- Training Patterns on the Analytics overview: push/pull/legs balance, training-mode split, best time of day, and exercises that dropped out of the routine.
 - Light theme alongside the default dark one: `ThemeProvider` (dark / light / system), a theme toggle in the desktop sidebar and the mobile More drawer, and `public/theme-boot.js` to apply the stored theme before first paint.
 - Design tokens: typography scale, spacing scale, soft-state backgrounds, `text-on-*` foregrounds, chart colours 1–8, podium colours, and per-theme elevation and scrollbar colours.
 - Card variants (default/elevated/inset/stat) with padding presets.

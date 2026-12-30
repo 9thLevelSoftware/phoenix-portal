@@ -1,4 +1,5 @@
 import { Globe } from "lucide-react";
+import { TrainingPatterns } from "@/app/components/analytics/TrainingPatterns";
 import { ConsistencyWidget } from "@/app/components/charts/ConsistencyWidget";
 import { EChartsWrapper } from "@/app/components/charts/shared/EChartsWrapper";
 import { TrainingLoadGauge } from "@/app/components/charts/TrainingLoadGauge";
@@ -32,6 +33,8 @@ interface ConsistencyData {
 }
 
 interface OverviewTabProps {
+	userId: string;
+	profileId?: string | null;
 	totalWorkouts: number;
 	externalCount: number;
 	externalChartData: ExternalChartEntry[];
@@ -47,6 +50,8 @@ interface OverviewTabProps {
 }
 
 export default function OverviewTab({
+	userId,
+	profileId,
 	totalWorkouts,
 	externalCount,
 	externalChartData,
@@ -172,6 +177,8 @@ export default function OverviewTab({
 					/>
 				</Card>
 			</div>
+
+			<TrainingPatterns userId={userId} profileId={profileId} />
 		</>
 	);
 }

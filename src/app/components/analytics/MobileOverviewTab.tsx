@@ -7,6 +7,7 @@ import {
 	YAxis,
 } from "recharts";
 import { MobileChartCard } from "@/app/components/analytics/MobileChartCard";
+import { TrainingPatterns } from "@/app/components/analytics/TrainingPatterns";
 import { ConsistencyWidget } from "@/app/components/charts/ConsistencyWidget";
 import { RechartsTooltip } from "@/app/components/charts/shared/RechartsTooltip";
 import { TrainingLoadGauge } from "@/app/components/charts/TrainingLoadGauge";
@@ -29,6 +30,8 @@ interface ConsistencyData {
 }
 
 interface MobileOverviewTabProps {
+	userId: string;
+	profileId?: string | null;
 	mobileVolumeData: Array<{ date: string; volume: number }>;
 	trainingLoad: { rtl: number; zone: TrainingLoadZone };
 	consistencyData: ConsistencyData;
@@ -40,6 +43,8 @@ interface MobileOverviewTabProps {
 }
 
 export default function MobileOverviewTab({
+	userId,
+	profileId,
 	mobileVolumeData,
 	trainingLoad,
 	consistencyData,
@@ -131,6 +136,8 @@ export default function MobileOverviewTab({
 					source={insightsSource}
 				/>
 			</MobileChartCard>
+
+			<TrainingPatterns userId={userId} profileId={profileId} />
 		</>
 	);
 }
