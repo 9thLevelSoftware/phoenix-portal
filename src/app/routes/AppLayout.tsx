@@ -71,17 +71,18 @@ export function AppLayout() {
 							FallbackComponent={PageErrorFallback}
 							resetKeys={[location.pathname, location.search]}
 						>
-							<Suspense fallback={<PageLoading />}>
-								<AnimatePresence mode="wait">
-									<motion.main
-										key={routeId}
-										id="main-content"
-										{...pageTransition}
-									>
-										{outlet}
-									</motion.main>
-								</AnimatePresence>
-							</Suspense>
+							{/* Suspense sits inside motion.main on purpose. With it outside, a
+							    lazy page suspending mid-entrance hid the animated element and
+							    could leave it stuck at opacity 0 (a blank page). */}
+							<AnimatePresence mode="wait">
+								<motion.main
+									key={routeId}
+									id="main-content"
+									{...pageTransition}
+								>
+									<Suspense fallback={<PageLoading />}>{outlet}</Suspense>
+								</motion.main>
+							</AnimatePresence>
 						</ErrorBoundary>
 
 						<div data-print-hide>

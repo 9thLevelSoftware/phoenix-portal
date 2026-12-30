@@ -161,59 +161,88 @@ describe("computeReadinessScore", () => {
 		expect(result.status).toBe("low");
 	});
 
-	// Test 7: 0 rest days in last 7 -> restScore penalty applied
-	it("applies rest day penalty when 0 rest days in last 7", () => {
-		const now = new Date();
-		const sessions: RecoveryInput["sessions"] = [];
-
-		// Chronic: balanced 4/week for weeks 2-6
-		for (let w = 1; w <= 5; w++) {
-			for (let s = 0; s < 4; s++) {
-				const d = new Date(now);
-				d.setDate(d.getDate() - (w * 7 + s * 2));
-				sessions.push({ started_at: d, total_volume: 5000 });
-			}
-		}
-
-		// Acute: train every single day last 7 days (0 rest days)
-		for (let i = 0; i < 7; i++) {
-			const d = new Date(now);
-			d.setDate(d.getDate() - i);
-			sessions.push({ started_at: d, total_volume: 5000 });
-		}
-
-		const resultNoRest = computeReadinessScore({
-			sessions,
+	// Test 7: the phone scores workload only, so the portal must too.
+	it("does not change the score for rest days or cycle position", () => {
+		const now = Date.now();
+		const day = 24 * 60 * 60 * 1000;
+		const weekly = (offsets: number[], volume: number) =>
+			[0, 1, 2, 3].flatMap((w) =>
+				offsets.map((d) => ({
+					started_at: new Date(now - (w * 7 + d) * day - 1000),
+					total_volume: volume,
+				})),
+			);
+		const daily = computeReadinessScore({
+			sessions: weekly([0, 1, 2, 3, 4, 5, 6], 1000),
 			daysSinceFirstSession: 35,
 		});
-
-		// Compare with a version that has rest days
-		const sessionsWithRest: RecoveryInput["sessions"] = [];
-		for (let w = 1; w <= 5; w++) {
-			for (let s = 0; s < 4; s++) {
-				const d = new Date(now);
-				d.setDate(d.getDate() - (w * 7 + s * 2));
-				sessionsWithRest.push({ started_at: d, total_volume: 5000 });
-			}
-		}
-		// 4 sessions in last 7 days (3 rest days)
-		for (let i = 0; i < 4; i++) {
-			const d = new Date(now);
-			d.setDate(d.getDate() - i * 2);
-			sessionsWithRest.push({ started_at: d, total_volume: 5000 });
-		}
-
-		const resultWithRest = computeReadinessScore({
-			sessions: sessionsWithRest,
+		const spaced = computeReadinessScore({
+			sessions: weekly([0, 3], 3500),
 			daysSinceFirstSession: 35,
+			cyclePosition: { currentWeek: 3, durationWeeks: 3, status: "active" },
 		});
-
-		// Score with no rest should be lower than score with rest
-		expect(resultNoRest.score).toBeLessThan(resultWithRest.score);
+		expect(daily.score).toBe(100);
+		expect(spaced.score).toBe(100);
+		expect(spaced.factors.restDays).toBeGreaterThan(daily.factors.restDays);
+		expect(spaced.factors.cyclePosition).toContain("peak");
 	});
 
-	// Test 8: Score clamped to 25-75 when daysSinceFirstSession is 14-29
-	it("clamps score to 25-75 range when daysSinceFirstSession is 14-29", () => {
+	// Expected values follow ReadinessEngine.mapAcwrToScore in the phone app.
+	it.each([
+		[0.4, 30, "low"],
+		[0.5, 30, "low"],
+		[0.65, 50, "moderate"],
+		// The phone jumps from just under 70 to 80 here; parity keeps that.
+		[0.8, 80, "elevated"],
+		[1.0, 100, "elevated"],
+		[1.3, 70, "elevated"],
+		[1.4, 55, "moderate"],
+		[1.5, 40, "moderate"],
+		[1.75, 20, "low"],
+		[2.0, 0, "low"],
+	])("matches the phone score at a workload ratio of %f", (acwr, score, status) => {
+		const now = Date.now();
+		const day = 24 * 60 * 60 * 1000;
+		// acute / ((acute + older) / 4) = acwr, so older = acute * (4/acwr - 1)
+		const acute = 1200;
+		const older = acute * (4 / acwr - 1);
+		const at = (days: number, total_volume: number) => ({
+			started_at: new Date(now - days * day),
+			total_volume,
+		});
+		const result = computeReadinessScore({
+			sessions: [at(1, acute), at(9, older / 2), at(12, older / 2)],
+			daysSinceFirstSession: 35,
+		});
+		expect(result.score).toBe(score);
+		expect(result.status).toBe(status);
+	});
+
+	it("gives no score with fewer than 3 sessions in the last 14 days", () => {
+		const now = Date.now();
+		const day = 24 * 60 * 60 * 1000;
+		const result = computeReadinessScore({
+			sessions: [1, 5, 20, 25].map((d) => ({
+				started_at: new Date(now - d * day),
+				total_volume: 5000,
+			})),
+			daysSinceFirstSession: 35,
+		});
+		expect(result.isGated).toBe(true);
+		expect(result.gateReason).toBe("recent-sessions");
+	});
+
+	it("gives no score when no volume was recorded", () => {
+		const result = computeReadinessScore({
+			sessions: makeSessionsInWindow(42, 4, 0),
+			daysSinceFirstSession: 35,
+		});
+		expect(result.isGated).toBe(true);
+		expect(result.gateReason).toBe("recent-sessions");
+	});
+
+	// Test 8: Score clamped to 25-75 when daysSinceFirstSession is 14-27
+	it("clamps score to 25-75 range when daysSinceFirstSession is 14-27", () => {
 		// Test at boundary: exactly 14 days
 		const sessions14 = makeSessions(10, 14, 5000);
 		const result14 = computeReadinessScore({
@@ -225,24 +254,24 @@ describe("computeReadinessScore", () => {
 		expect(result14.score).toBeGreaterThanOrEqual(25);
 		expect(result14.score).toBeLessThanOrEqual(75);
 
-		// Test at boundary: exactly 29 days
-		const sessions29 = makeSessions(15, 29, 5000);
-		const result29 = computeReadinessScore({
-			sessions: sessions29,
-			daysSinceFirstSession: 29,
+		// Test at boundary: exactly 27 days
+		const sessions27 = makeSessions(15, 27, 5000);
+		const result27 = computeReadinessScore({
+			sessions: sessions27,
+			daysSinceFirstSession: 27,
 		});
-		expect(result29.isGated).toBe(false);
-		expect(result29.isClamped).toBe(true);
-		expect(result29.score).toBeGreaterThanOrEqual(25);
-		expect(result29.score).toBeLessThanOrEqual(75);
+		expect(result27.isGated).toBe(false);
+		expect(result27.isClamped).toBe(true);
+		expect(result27.score).toBeGreaterThanOrEqual(25);
+		expect(result27.score).toBeLessThanOrEqual(75);
 	});
 
-	// Test 9: Score NOT clamped when daysSinceFirstSession >= 30
-	it("does not clamp score when daysSinceFirstSession >= 30", () => {
+	// Test 9: Score NOT clamped when daysSinceFirstSession >= 28
+	it("does not clamp score when daysSinceFirstSession >= 28", () => {
 		const sessions = makeSessionsInWindow(42, 4, 5000);
 		const result = computeReadinessScore({
 			sessions,
-			daysSinceFirstSession: 30,
+			daysSinceFirstSession: 28,
 		});
 		expect(result.isClamped).toBe(false);
 
@@ -322,40 +351,5 @@ describe("computeReadinessScore", () => {
 		expect(typeof result.factors.chronicVolume).toBe("number");
 		expect(typeof result.factors.trainingFrequency).toBe("number");
 		expect(typeof result.factors.restDays).toBe("number");
-	});
-
-	// Test 12: Cycle position affects score
-	it("cycle position 'deload' boosts score; 'peak' reduces score; null is neutral", () => {
-		const sessions = makeSessionsInWindow(42, 4, 5000);
-		const baseInput: RecoveryInput = {
-			sessions,
-			daysSinceFirstSession: 35,
-			cyclePosition: null,
-		};
-
-		const neutralResult = computeReadinessScore(baseInput);
-
-		// Deload week: currentWeek is a deload (e.g., week 4 of 4-week cycle, mod 4 === 0)
-		const deloadResult = computeReadinessScore({
-			...baseInput,
-			cyclePosition: { currentWeek: 4, durationWeeks: 4, status: "active" },
-		});
-
-		// Peak week: currentWeek >= durationWeeks (final week, not deload)
-		const peakResult = computeReadinessScore({
-			...baseInput,
-			cyclePosition: { currentWeek: 3, durationWeeks: 3, status: "active" },
-		});
-
-		// Deload should boost score relative to neutral
-		expect(deloadResult.score).toBeGreaterThan(neutralResult.score);
-		expect(deloadResult.factors.cyclePosition).toContain("deload");
-
-		// Peak should reduce score relative to neutral
-		expect(peakResult.score).toBeLessThan(neutralResult.score);
-		expect(peakResult.factors.cyclePosition).toContain("peak");
-
-		// Neutral should have null cycle position
-		expect(neutralResult.factors.cyclePosition).toBeNull();
 	});
 });

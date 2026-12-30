@@ -21,6 +21,12 @@
 
 ### Fixed
 
+- A page opened cold could stay blank: the lazy page suspended mid-entrance and left the content at opacity 0.
+- Challenges: the current month's challenges are created automatically, ended ones are no longer offered, and reached or expired ones move to Past. A streak challenge keeps the longest run.
+- Recovery readiness uses the phone app's calculation (28-day baseline, workload ratio only), so both show the same score for the same training.
+- Session detail showed Ember users a full upgrade card in place of the hidden print button.
+- "Get the mobile app" and the FAQ support link pointed at the wrong GitHub projects, and Recovery offered a wearable connection that is not available yet.
+- An unexpected rankings response shows the retry message instead of crashing Leaderboard and Analytics.
 - Production bundle failed at boot because of a `vendor-ui` ↔ `vendor-react` circular chunk; the build now fails on any circular chunk.
 - Collapsing the desktop sidebar (button or Ctrl/Cmd+B) crashed the app, and below 1280px the sidebar could not be expanded (both pre-existing).
 - React root errors were dropped until reload when cookie consent was given mid-session, and swallowed entirely without consent.

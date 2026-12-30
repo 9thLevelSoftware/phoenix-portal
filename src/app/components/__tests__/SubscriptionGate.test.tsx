@@ -222,4 +222,15 @@ describe("SubscriptionGate", () => {
 		await user.click(screen.getByRole("button", { name: /retry/i }));
 		expect(refetch).toHaveBeenCalledTimes(1);
 	});
+
+	it("renders nothing when the fallback is null", () => {
+		setupSubscription({ tier: "EMBER" });
+		renderWithProviders(
+			<SubscriptionGate requiredTier="FLAME" fallback={null}>
+				<p>Protected</p>
+			</SubscriptionGate>,
+		);
+		expect(screen.queryByText("Protected")).not.toBeInTheDocument();
+		expect(screen.queryByTestId("upgrade-prompt")).not.toBeInTheDocument();
+	});
 });

@@ -5,7 +5,11 @@ import { Card } from "@/app/components/ui/card";
 import { Skeleton } from "@/app/components/ui/skeleton";
 import { useRecoveryScore } from "@/hooks/useRecoveryScore";
 import { useSubscription } from "@/hooks/useSubscription";
-import { GATING_THRESHOLD_DAYS } from "@/lib/recovery";
+import {
+	GATING_THRESHOLD_DAYS,
+	MIN_RECENT_SESSIONS,
+	RECENT_WINDOW_DAYS,
+} from "@/lib/recovery";
 import { RecoveryScore } from "./RecoveryScore";
 
 export function RecoveryDashboardWidget() {
@@ -81,10 +85,14 @@ export function RecoveryDashboardWidget() {
 				<div className="flex flex-col items-center justify-center py-4 text-center">
 					<HeartPulse className="w-8 h-8 text-secondary mb-2" />
 					<p className="text-sm text-muted-foreground mb-1">
-						Building baseline...
+						{recovery.gateReason === "recent-sessions"
+							? "Not enough recent training"
+							: "Building baseline..."}
 					</p>
 					<p className="text-xs text-muted-foreground">
-						{GATING_THRESHOLD_DAYS - daysSinceFirstSession} days remaining
+						{recovery.gateReason === "recent-sessions"
+							? `Needs ${MIN_RECENT_SESSIONS} workouts in ${RECENT_WINDOW_DAYS} days`
+							: `${GATING_THRESHOLD_DAYS - daysSinceFirstSession} days remaining`}
 					</p>
 				</div>
 			) : recovery ? (

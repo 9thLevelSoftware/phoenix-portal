@@ -118,7 +118,7 @@ describe("LandingPage", () => {
 	it("renders product-aligned CTAs", async () => {
 		await renderLandingPage();
 		const previewBtns = screen.getAllByRole("button", {
-			name: /preview dashboard/i,
+			name: /sign up or sign in/i,
 		});
 		expect(previewBtns.length).toBeGreaterThanOrEqual(1);
 		const appLinks = screen.getAllByRole("link", {

@@ -32,6 +32,7 @@ import {
 	TabsTrigger,
 } from "@/app/components/ui/tabs";
 import { useAuth } from "@/app/hooks/useAuth";
+import { MOBILE_APP_URL } from "@/lib/externalLinks";
 import {
 	buildAndroidChromeIntentUrl,
 	detectInAppBrowser,
@@ -808,7 +809,7 @@ export function LandingPage() {
 						transition={{ delay: 0.8 }}
 					>
 						<Button size="lg" onClick={openAuth} className="w-full sm:w-auto">
-							Preview dashboard
+							Sign up or sign in
 						</Button>
 						<Button
 							asChild
@@ -817,7 +818,7 @@ export function LandingPage() {
 							className="w-full sm:w-auto border border-border text-foreground hover:bg-secondary"
 						>
 							<a
-								href="https://github.com/nicholascross/ProjectPhoenix"
+								href={MOBILE_APP_URL}
 								target="_blank"
 								rel="noopener noreferrer"
 							>
@@ -1089,7 +1090,7 @@ export function LandingPage() {
 								className="w-full sm:w-auto bg-primary hover:bg-primary/90 text-primary-foreground border-0"
 							>
 								<a
-									href="https://github.com/nicholascross/ProjectPhoenix"
+									href={MOBILE_APP_URL}
 									target="_blank"
 									rel="noopener noreferrer"
 								>
@@ -1102,7 +1103,7 @@ export function LandingPage() {
 								onClick={openAuth}
 								className="w-full sm:w-auto border border-border text-foreground hover:bg-secondary"
 							>
-								Preview dashboard
+								Sign up or sign in
 							</Button>
 						</div>
 						<div className="mt-6 flex flex-col sm:flex-row items-center justify-center gap-4 text-sm text-muted-foreground">

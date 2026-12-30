@@ -24,8 +24,11 @@ import { useRecoveryScore } from "@/hooks/useRecoveryScore";
 import { useSubscription } from "@/hooks/useSubscription";
 import {
 	ACWR_SWEET_SPOT,
+	CHRONIC_WEEKS,
 	CLAMPING_THRESHOLD_DAYS,
 	GATING_THRESHOLD_DAYS,
+	MIN_RECENT_SESSIONS,
+	RECENT_WINDOW_DAYS,
 } from "@/lib/recovery";
 import { workoutListOptions } from "@/queries/workouts";
 import { useProfileFilterStore } from "@/stores/useProfileFilterStore";
@@ -297,7 +300,20 @@ export function Recovery() {
 				)}
 
 				{/* Gated state */}
-				{recovery?.isGated && (
+				{recovery?.isGated && recovery.gateReason === "recent-sessions" && (
+					<Card className="p-4 sm:p-8 bg-surface-2 border-secondary text-center">
+						<Activity className="w-10 h-10 sm:w-12 sm:h-12 text-accent mx-auto mb-3 sm:mb-4" />
+						<h2 className="text-lg sm:text-xl text-foreground mb-2 sm:mb-3">
+							Not Enough Recent Training
+						</h2>
+						<p className="text-sm sm:text-base text-muted-foreground max-w-md mx-auto">
+							The readiness score compares recent training with your usual load.
+							It appears once there are at least {MIN_RECENT_SESSIONS} workouts
+							with recorded volume in the last {RECENT_WINDOW_DAYS} days.
+						</p>
+					</Card>
+				)}
+				{recovery?.isGated && recovery.gateReason !== "recent-sessions" && (
 					<motion.div
 						initial={{ opacity: 0, y: 20 }}
 						animate={{ opacity: 1, y: 0 }}
@@ -375,7 +391,7 @@ export function Recovery() {
 									<RecoveryScore result={recovery} size="lg" />
 									{recovery.isClamped && (
 										<Badge className="mt-3 bg-accent/20 text-accent border-accent/30">
-											Limited Range (14-30 day baseline)
+											Limited Range (14-28 day baseline)
 										</Badge>
 									)}
 								</div>
@@ -421,7 +437,7 @@ export function Recovery() {
 										value={
 											recovery.factors.chronicVolume > 0
 												? (recovery.factors.weeklyVolume /
-														(recovery.factors.chronicVolume / 6) /
+														(recovery.factors.chronicVolume / CHRONIC_WEEKS) /
 														1.5) *
 													100
 												: 50
@@ -432,16 +448,17 @@ export function Recovery() {
 
 									{/* Chronic average */}
 									<FactorBar
-										label="Chronic Average (42d weekly)"
+										label="Chronic Average (28d weekly)"
 										value={(() => {
-											const chronicWeekly = recovery.factors.chronicVolume / 6;
+											const chronicWeekly =
+												recovery.factors.chronicVolume / CHRONIC_WEEKS;
 											const peak = Math.max(
 												chronicWeekly,
 												recovery.factors.weeklyVolume,
 											);
 											return peak > 0 ? (chronicWeekly / peak) * 100 : 0;
 										})()}
-										displayValue={`${(recovery.factors.chronicVolume / 6 / 1000).toFixed(1)}k`}
+										displayValue={`${(recovery.factors.chronicVolume / CHRONIC_WEEKS / 1000).toFixed(1)}k`}
 										icon={Calendar}
 									/>
 
@@ -452,6 +469,12 @@ export function Recovery() {
 										displayValue={`${recovery.factors.trainingFrequency} sessions`}
 										icon={Activity}
 									/>
+
+									<p className="text-xs text-muted-foreground">
+										The score comes from the workload ratio, as in the phone
+										app. Training frequency, rest days and cycle position are
+										shown for context.
+									</p>
 
 									{/* Rest days */}
 									<FactorBar
@@ -569,17 +592,12 @@ export function Recovery() {
 								) : (
 									<div className="flex flex-col items-center justify-center py-6 text-center">
 										<Link2 className="w-8 h-8 text-secondary mb-2" />
-										<p className="text-sm text-muted-foreground mb-3">
+										<p className="text-sm text-muted-foreground mb-1">
 											No wearable data connected
 										</p>
-										<Button
-											variant="outline"
-											size="sm"
-											className="border-primary text-primary hover:bg-primary/10"
-											asChild
-										>
-											<Link to="/integrations">Connect a Wearable</Link>
-										</Button>
+										<p className="text-xs text-muted-foreground">
+											Fitbit and Garmin connections aren't available yet.
+										</p>
 									</div>
 								)}
 							</Card>

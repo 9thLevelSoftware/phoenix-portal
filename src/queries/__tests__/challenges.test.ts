@@ -212,7 +212,7 @@ describe("challengeProgressOptions paging", () => {
 		expect(chain.order).toHaveBeenCalledWith("id", { ascending: true });
 	});
 
-	it("breaks a streak on a local-calendar gap", async () => {
+	it("keeps the longest streak after a local-calendar gap", async () => {
 		const chain = keysetChain([
 			[
 				session(1, "2026-05-04T12:00:00.000Z"),
@@ -232,7 +232,7 @@ describe("challengeProgressOptions paging", () => {
 			"2026-05-31T23:59:59Z",
 		).queryFn?.({} as never);
 
-		expect(result).toEqual({ current: 1, target: 5, percentage: 20 });
+		expect(result).toEqual({ current: 2, target: 5, percentage: 40 });
 		expect(chain.limit).toHaveBeenCalledTimes(1);
 	});
 

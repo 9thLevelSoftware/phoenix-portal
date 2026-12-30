@@ -1,43 +1,21 @@
 import { queryOptions } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabase";
 import { queryKeys } from "@/queries/keys";
+import {
+	type GlobalLeaderboard,
+	globalLeaderboardSchema,
+	type UserRanking,
+	userRankingSchema,
+	type WeeklyCompetition,
+	weeklyCompetitionSchema,
+} from "@/schemas/leaderboard";
 
-export interface LeaderboardEntry {
-	userId: string;
-	displayName: string;
-	avatarUrl: string | null;
-	rank: number;
-	value: number;
-	percentile: number;
-}
-
-export interface UserRanking {
-	metric: string;
-	rank: number;
-	value: number;
-	percentile: number;
-	totalUsers: number;
-}
-
-export interface GlobalLeaderboard {
-	totalVolume: LeaderboardEntry[];
-	workoutCount: LeaderboardEntry[];
-	longestStreak: LeaderboardEntry[];
-	currentStreak: LeaderboardEntry[];
-	prCount: LeaderboardEntry[];
-	exerciseMastery: LeaderboardEntry[];
-}
-
-export interface WeeklyCompetition {
-	id: string;
-	metric: string;
-	metricLabel: string;
-	startDate: string;
-	endDate: string;
-	entries: LeaderboardEntry[];
-	isSpecialEvent: boolean;
-	eventName?: string;
-}
+export type {
+	GlobalLeaderboard,
+	LeaderboardEntry,
+	UserRanking,
+	WeeklyCompetition,
+} from "@/schemas/leaderboard";
 
 export const globalLeaderboardOptions = () =>
 	queryOptions({
@@ -52,7 +30,7 @@ export const globalLeaderboardOptions = () =>
 
 			if (error) throw error;
 			if (!data) throw new Error("No data returned from compute-rankings");
-			return data as GlobalLeaderboard;
+			return globalLeaderboardSchema.parse(data);
 		},
 		staleTime: 5 * 60 * 1000, // 5 minutes
 	});
@@ -73,7 +51,7 @@ export const weeklyCompetitionOptions = (weekStart?: string) => {
 
 			if (error) throw error;
 			if (!data) throw new Error("No data returned from compute-rankings");
-			return data as WeeklyCompetition;
+			return weeklyCompetitionSchema.parse(data);
 		},
 		staleTime: 2 * 60 * 1000, // 2 minutes
 	});
@@ -92,7 +70,7 @@ export const userRankingOptions = (userId: string) =>
 
 			if (error) throw error;
 			if (!data) throw new Error("No data returned from compute-rankings");
-			return data as UserRanking[];
+			return userRankingSchema.array().parse(data);
 		},
 		staleTime: 5 * 60 * 1000,
 		enabled: !!userId,
