@@ -57,6 +57,12 @@ interface UpgradePromptProps {
 	featureName?: string;
 }
 
+const PLAN_WITH_ARTICLE: Record<PaidTier, string> = {
+	EMBER: "an Ember",
+	FLAME: "a Flame",
+	INFERNO: "an Inferno",
+};
+
 export function UpgradePrompt({
 	requiredTier,
 	featureName,
@@ -87,8 +93,8 @@ export function UpgradePrompt({
 						Upgrade to <span className={colors.accent}>{requiredTier}</span>
 					</h3>
 					<p className="text-sm text-muted-foreground">
-						Unlock {featureName ?? "this feature"} and more with a{" "}
-						{requiredTier} subscription.
+						Unlock {featureName ?? "this feature"} and more with{" "}
+						{PLAN_WITH_ARTICLE[requiredTier]} subscription.
 					</p>
 				</div>
 

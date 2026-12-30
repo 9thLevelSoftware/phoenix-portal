@@ -37,7 +37,7 @@ test.describe("Public pages - render and content", () => {
 
 			// Primary hero CTAs
 			await expect(
-				page.getByRole("button", { name: "Preview dashboard" }).first(),
+				page.getByRole("button", { name: "Sign up or sign in" }).first(),
 			).toBeVisible();
 			await expect(
 				page.getByRole("link", { name: "Get the mobile app" }).first(),
@@ -72,13 +72,13 @@ test.describe("Public pages - render and content", () => {
 			await expect(page.getByText("$25").first()).toBeVisible();
 		});
 
-		test("auth dialog opens when Preview dashboard is clicked", async ({
+		test("auth dialog opens when Sign up or sign in is clicked", async ({
 			page,
 		}) => {
 			await gotoLanding(page);
 
 			await page
-				.getByRole("button", { name: "Preview dashboard" })
+				.getByRole("button", { name: "Sign up or sign in" })
 				.first()
 				.click();
 

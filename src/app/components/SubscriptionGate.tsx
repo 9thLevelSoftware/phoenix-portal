@@ -48,11 +48,11 @@ export function SubscriptionGate({
 		return <>{children}</>;
 	}
 
+	// `null` is a deliberate "render nothing", so only an omitted fallback gets
+	// the upgrade card.
+	if (fallback !== undefined) return <>{fallback}</>;
+
 	return (
-		<>
-			{fallback ?? (
-				<UpgradePrompt requiredTier={requiredTier} featureName={featureName} />
-			)}
-		</>
+		<UpgradePrompt requiredTier={requiredTier} featureName={featureName} />
 	);
 }

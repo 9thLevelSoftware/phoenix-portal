@@ -106,8 +106,22 @@ describe("Recovery wearable section", () => {
 		renderWithProviders(<Recovery />);
 
 		expect(screen.getByText("No wearable data connected")).toBeInTheDocument();
+		// No provider can be connected yet, so there is nothing to link to.
 		expect(
-			screen.getByRole("link", { name: /connect a wearable/i }),
-		).toBeInTheDocument();
+			screen.queryByRole("link", { name: /connect a wearable/i }),
+		).not.toBeInTheDocument();
+	});
+
+	it("explains a missing score when recent training is too thin", () => {
+		recoveryScore.recovery = {
+			...ungatedRecovery,
+			isGated: true,
+			gateReason: "recent-sessions",
+		};
+
+		renderWithProviders(<Recovery />);
+
+		expect(screen.getByText("Not Enough Recent Training")).toBeInTheDocument();
+		expect(screen.queryByText(/remaining/)).not.toBeInTheDocument();
 	});
 });

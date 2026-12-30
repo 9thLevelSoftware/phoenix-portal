@@ -200,7 +200,7 @@ function localCalendarDay(instant: Date): number {
 	return Date.UTC(instant.getFullYear(), instant.getMonth(), instant.getDate());
 }
 
-/** Trailing run of consecutive local calendar days, ending on the newest day. */
+/** Longest run of consecutive local calendar days. A reached target stays reached. */
 function computeStreak(sessions: Array<{ started_at: string }>): number {
 	if (sessions.length === 0) return 0;
 
@@ -208,15 +208,13 @@ function computeStreak(sessions: Array<{ started_at: string }>): number {
 		...new Set(sessions.map((s) => localCalendarDay(new Date(s.started_at)))),
 	].sort((a, b) => b - a);
 
-	let streak = 1;
+	let longest = 1;
+	let run = 1;
 	for (let i = 0; i < days.length - 1; i++) {
-		if (days[i] - days[i + 1] === MS_PER_DAY) {
-			streak++;
-		} else {
-			break;
-		}
+		run = days[i] - days[i + 1] === MS_PER_DAY ? run + 1 : 1;
+		longest = Math.max(longest, run);
 	}
-	return streak;
+	return longest;
 }
 
 // Types for challenges data

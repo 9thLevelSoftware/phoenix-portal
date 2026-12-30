@@ -114,7 +114,10 @@ async function openSignUpTab(page: import("@playwright/test").Page) {
 	await page.goto("/");
 	// Framer Motion entrance — matches other public-pages specs
 	await page.waitForTimeout(1500);
-	await page.getByRole("button", { name: "Preview dashboard" }).first().click();
+	await page
+		.getByRole("button", { name: "Sign up or sign in" })
+		.first()
+		.click();
 
 	const dialog = page.getByRole("dialog");
 	await expect(dialog).toBeVisible({ timeout: 5000 });

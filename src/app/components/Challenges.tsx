@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQueries, useQuery } from "@tanstack/react-query";
 import { Clock, Flame, Loader2, Target, Trophy, Users } from "lucide-react";
 import {
 	motion,
@@ -32,7 +32,7 @@ import {
 	TabsTrigger,
 } from "@/app/components/ui/tabs";
 import { usePreferredWeightUnit } from "@/app/hooks/usePreferredWeightUnit";
-import { formatChallengeValue } from "@/lib/challenges";
+import { formatChallengeValue, isChallengeEnded } from "@/lib/challenges";
 import { daysRemaining } from "@/lib/daysRemaining";
 import type { WeightUnit } from "@/lib/units";
 import { useJoinChallenge, useLeaveChallenge } from "@/mutations/challenges";
@@ -480,25 +480,48 @@ export function Challenges() {
 	const joinedIds = new Set(
 		(userChallenges ?? []).map((uc) => uc.challenge_id),
 	);
+	// Joined rows carry their challenge, so one that has since been retired from
+	// the public list still shows here.
+	const joinedChallenges = (userChallenges ?? []).map((uc) => uc.challenges);
+	const progressQueries = useQueries({
+		queries: joinedChallenges.map((c) =>
+			challengeProgressOptions(
+				userId,
+				c.id,
+				c.challenge_type,
+				c.target_value,
+				c.start_date,
+				c.end_date,
+			),
+		),
+	});
+	// Nothing on the server writes completed_at, so a reached target counts as
+	// completed too.
 	const completedIds = new Set(
 		(userChallenges ?? [])
-			.filter((uc) => uc.completed_at)
+			.filter((uc, i) => {
+				const progress = progressQueries[i]?.data;
+				return (
+					uc.completed_at != null ||
+					(progress != null &&
+						progress.target > 0 &&
+						progress.current >= progress.target)
+				);
+			})
 			.map((uc) => uc.challenge_id),
 	);
 
-	const activeChallenges = (challenges ?? []).filter(
-		(c) => !completedIds.has(c.id),
+	const joinedActiveChallenges = joinedChallenges.filter(
+		(c) => !completedIds.has(c.id) && !isChallengeEnded(c),
 	);
-	// Challenges the user has actually joined and not yet completed.
-	const joinedActiveChallenges = activeChallenges.filter((c) =>
-		joinedIds.has(c.id),
-	);
-	const pastChallenges = (challenges ?? []).filter((c) =>
-		completedIds.has(c.id),
+	// Past = joined, and either completed or out of time.
+	const pastChallenges = joinedChallenges.filter(
+		(c) => completedIds.has(c.id) || isChallengeEnded(c),
 	);
 	const discoverChallenges = (challenges ?? []).filter(
-		(c) => !joinedIds.has(c.id) && !completedIds.has(c.id),
+		(c) => !joinedIds.has(c.id) && !isChallengeEnded(c),
 	);
+	const activeChallenges = [...joinedActiveChallenges, ...discoverChallenges];
 
 	const confirmLeave = () => {
 		if (leaveConfirmId) {
@@ -578,55 +601,53 @@ export function Challenges() {
 								<div className="text-xs text-muted-foreground mb-2">
 									Swipe left to leave, right to view
 								</div>
-								{activeChallenges
-									.filter((c) => joinedIds.has(c.id))
-									.map((challenge) => (
-										<div key={challenge.id}>
-											<SwipeableCard
-												onSwipeRight={() =>
-													setMobileExpandedId(
-														mobileExpandedId === challenge.id
-															? null
-															: challenge.id,
-													)
-												}
-												onSwipeLeft={() => setLeaveConfirmId(challenge.id)}
-											>
-												<MobileChallengeCard
-													challenge={challenge}
-													isJoined={true}
-													userId={userId}
-													unit={unit}
-												/>
-											</SwipeableCard>
-											{mobileExpandedId === challenge.id && (
-												<Card className="p-4 mt-1 bg-surface-2 border-secondary rounded-xl">
-													<p className="text-sm text-secondary-foreground mb-2">
-														{challenge.description}
-													</p>
-													<div className="flex items-center gap-4 text-xs text-muted-foreground">
-														<span className="capitalize">
-															{challenge.challenge_type}
-														</span>
-														<span>
-															Target:{" "}
-															{formatChallengeValue(
-																challenge.target_value,
-																challenge.challenge_type,
-																unit,
-																challenge.target_unit,
-															)}
-														</span>
-														{challenge.prize && (
-															<span className="text-accent">
-																{challenge.prize}
-															</span>
+								{joinedActiveChallenges.map((challenge) => (
+									<div key={challenge.id}>
+										<SwipeableCard
+											onSwipeRight={() =>
+												setMobileExpandedId(
+													mobileExpandedId === challenge.id
+														? null
+														: challenge.id,
+												)
+											}
+											onSwipeLeft={() => setLeaveConfirmId(challenge.id)}
+										>
+											<MobileChallengeCard
+												challenge={challenge}
+												isJoined={true}
+												userId={userId}
+												unit={unit}
+											/>
+										</SwipeableCard>
+										{mobileExpandedId === challenge.id && (
+											<Card className="p-4 mt-1 bg-surface-2 border-secondary rounded-xl">
+												<p className="text-sm text-secondary-foreground mb-2">
+													{challenge.description}
+												</p>
+												<div className="flex items-center gap-4 text-xs text-muted-foreground">
+													<span className="capitalize">
+														{challenge.challenge_type}
+													</span>
+													<span>
+														Target:{" "}
+														{formatChallengeValue(
+															challenge.target_value,
+															challenge.challenge_type,
+															unit,
+															challenge.target_unit,
 														)}
-													</div>
-												</Card>
-											)}
-										</div>
-									))}
+													</span>
+													{challenge.prize && (
+														<span className="text-accent">
+															{challenge.prize}
+														</span>
+													)}
+												</div>
+											</Card>
+										)}
+									</div>
+								))}
 							</>
 						)}
 					</TabsContent>
@@ -669,7 +690,7 @@ export function Challenges() {
 
 					{/* Mobile Past Challenges */}
 					<TabsContent value="past" className="px-4 py-12 mt-0">
-						{completedIds.size === 0 ? (
+						{pastChallenges.length === 0 ? (
 							<div className="text-center text-muted-foreground">
 								<Trophy className="w-12 h-12 mx-auto mb-3 opacity-50" />
 								<p>No past challenges yet</p>
@@ -679,26 +700,29 @@ export function Challenges() {
 							</div>
 						) : (
 							<div className="space-y-4">
-								{(challenges ?? [])
-									.filter((c) => completedIds.has(c.id))
-									.map((challenge) => (
-										<Card
-											key={challenge.id}
-											className="p-4 bg-surface-2 border-secondary"
-										>
-											<h3 className="text-foreground font-semibold mb-1">
-												{challenge.name}
-											</h3>
-											<p className="text-xs text-muted-foreground mb-2">
-												{challenge.description}
-											</p>
-											{challenge.prize && (
-												<div className="text-xs text-accent">
-													{challenge.prize}
-												</div>
-											)}
-										</Card>
-									))}
+								{pastChallenges.map((challenge) => (
+									<Card
+										key={challenge.id}
+										className="p-4 bg-surface-2 border-secondary"
+									>
+										<h3 className="text-foreground font-semibold mb-1">
+											{challenge.name}
+										</h3>
+										<p className="text-xs text-foreground mb-1">
+											{completedIds.has(challenge.id)
+												? "Completed"
+												: "Ended before the target was reached"}
+										</p>
+										<p className="text-xs text-muted-foreground mb-2">
+											{challenge.description}
+										</p>
+										{challenge.prize && completedIds.has(challenge.id) && (
+											<div className="text-xs text-accent">
+												{challenge.prize}
+											</div>
+										)}
+									</Card>
+								))}
 							</div>
 						)}
 					</TabsContent>
@@ -868,14 +892,18 @@ export function Challenges() {
 													<h3 className="text-lg text-foreground mb-2">
 														{challenge.name}
 													</h3>
-													<Badge className="bg-success text-success-foreground border-0">
-														Completed
-													</Badge>
+													{completedIds.has(challenge.id) ? (
+														<Badge className="bg-success text-success-foreground border-0">
+															Completed
+														</Badge>
+													) : (
+														<Badge variant="outline">Ended</Badge>
+													)}
 												</div>
 												<p className="text-sm text-muted-foreground">
 													{challenge.description}
 												</p>
-												{challenge.prize && (
+												{challenge.prize && completedIds.has(challenge.id) && (
 													<div className="mt-4 p-3 bg-gradient-to-br from-primary/10 to-chart-2/10 border border-primary/30 rounded-lg">
 														<div className="text-xs text-muted-foreground mb-1">
 															Reward Earned

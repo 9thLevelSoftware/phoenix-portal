@@ -1,5 +1,15 @@
 import { formatVolume, type WeightUnit } from "@/lib/units";
 
+/** True once the challenge window has closed. */
+export function isChallengeEnded(
+	challenge: { end_date: string | null },
+	now = Date.now(),
+): boolean {
+	return (
+		challenge.end_date != null && new Date(challenge.end_date).getTime() < now
+	);
+}
+
 export function formatChallengeValue(
 	value: number,
 	challengeType: string,

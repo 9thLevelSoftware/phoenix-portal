@@ -9,6 +9,8 @@ import { queryKeys } from "./keys";
 
 /**
  * Fetch workout sessions from the last 42 days for ACWR computation.
+ * The score uses 28 days; the wider read lets the hook see that a user's
+ * history reaches past the 28-day baseline.
  * Uses stored per-cable volume; ACWR only cares about relative ratios.
  */
 export function recoverySessionsOptions(

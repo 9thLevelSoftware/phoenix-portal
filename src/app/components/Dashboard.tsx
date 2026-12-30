@@ -38,7 +38,7 @@ import {
 import { useAuth } from "@/app/hooks/useAuth";
 import { useStreak } from "@/hooks/useStreak";
 import { fadeUpVariants, hover, staggerContainer } from "@/lib/animations";
-import { formatChallengeValue } from "@/lib/challenges";
+import { formatChallengeValue, isChallengeEnded } from "@/lib/challenges";
 import { PHOENIX } from "@/lib/colors";
 import { daysRemaining } from "@/lib/daysRemaining";
 import { useRerenderOnThemeChange } from "@/lib/theme-tokens";
@@ -217,7 +217,10 @@ function ActiveChallengesSection({
 		enabled: !!userId,
 	});
 	const activeChallenges = (userChallenges ?? []).filter(
-		(entry) => entry.completed_at == null && entry.challenges.is_active,
+		(entry) =>
+			entry.completed_at == null &&
+			entry.challenges.is_active &&
+			!isChallengeEnded(entry.challenges),
 	);
 	const progressQueries = useQueries({
 		queries: activeChallenges.map((entry) =>

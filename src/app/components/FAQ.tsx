@@ -20,6 +20,7 @@ import {
 	CardTitle,
 } from "@/app/components/ui/card";
 import { fadeUp } from "@/lib/animations";
+import { PORTAL_ISSUES_URL } from "@/lib/externalLinks";
 import { PhoenixLogo } from "./PhoenixLogo";
 
 interface FAQCategory {
@@ -35,12 +36,11 @@ const faqCategories: FAQCategory[] = [
 				question: "What is Phoenix Portal?",
 				answer: (
 					<p>
-						Phoenix Portal is a web companion dashboard for Project Phoenix, a
-						community-developed companion project for Phoenix-compatible fitness
-						machines. It provides a view-only interface for tracking your
-						training data, analytics, and progress. All workout control happens
-						in the mobile app — the portal gives you deeper insights on a larger
-						screen.
+						Phoenix Portal is the web companion to the Project Phoenix app, a
+						community project for Phoenix-compatible fitness machines. It keeps
+						a cloud copy of your training, shows your progress on a larger
+						screen, and lets you build routines and training cycles that sync
+						back to your phone. Your workouts themselves run in the mobile app.
 					</p>
 				),
 			},
@@ -81,9 +81,7 @@ const faqCategories: FAQCategory[] = [
 						session replay, and third-party connections like Strava, Hevy, and
 						Liftosaur), and <strong>Inferno</strong> ($25/mo — everything in
 						Flame plus advanced biomechanics: force, VBT, ROM, SRA, and form).
-						Inferno is purchasable; inner Inferno feature gates stay. Fitbit and
-						Garmin Connect are implemented but gated coming-soon pending
-						developer-program approval. See the{" "}
+						Fitbit and Garmin Connect are not available yet. See the{" "}
 						<Link to="/pricing" className="text-primary hover:underline">
 							Pricing page
 						</Link>{" "}
@@ -112,11 +110,9 @@ const faqCategories: FAQCategory[] = [
 				question: "Is there a free trial?",
 				answer: (
 					<p>
-						There is no time-limited trial. Unauthenticated visitors see landing
-						and pricing. After sign-in, Ember is required for cloud sync, the
-						dashboard, and history — authenticated Free is a conversion funnel,
-						not a local-only history SKU. You can upgrade whenever you&apos;re
-						ready.
+						There is no free trial. You can create an account and compare plans
+						without paying, and you need at least the Ember plan to sync
+						workouts and use the dashboard. You can cancel at any time.
 					</p>
 				),
 			},
@@ -169,13 +165,11 @@ const faqCategories: FAQCategory[] = [
 				question: "How does workout syncing work?",
 				answer: (
 					<p>
-						When you complete a workout on your Phoenix fitness machine, the
-						mobile app POSTs it to <code>mobile-sync-push</code>. The Edge
-						function broadcasts <code>sync_complete</code> on private channel{" "}
-						<code>sync:{"{userId}"}</code>. The portal invalidates its cache
-						when that event arrives (and on reconnect). Session replay reads{" "}
-						<code>rep_telemetry</code> in the portal; pull does not return
-						telemetry.
+						When you finish a workout, the mobile app sends it to your account
+						and any open portal page updates by itself. If your phone is
+						offline, the workout stays on your phone and syncs once it is back
+						online. Routines and cycles you build in the portal reach your phone
+						the next time it syncs.
 					</p>
 				),
 			},
@@ -183,10 +177,10 @@ const faqCategories: FAQCategory[] = [
 				question: "What analytics are available?",
 				answer: (
 					<p>
-						Flame unlocks analytics (volume, muscle balance, training load) and
-						session replay. Inferno unlocks advanced biomechanics (force curves,
-						VBT zones, ROM, SRA, form). Ember covers dashboard, history, goals,
-						and recovery — not leaderboards or replay.
+						Ember includes your dashboard, workout history, goals, and recovery.
+						Flame adds volume trends, muscle balance, training load, and
+						rep-by-rep session replay. Inferno adds force curves, velocity
+						zones, range of motion, and form analysis.
 					</p>
 				),
 			},
@@ -323,7 +317,7 @@ export function FAQ() {
 													is the primary support channel.
 												</p>
 												<a
-													href="https://github.com/dasBlueworker/phoenix-portal/issues"
+													href={PORTAL_ISSUES_URL}
 													target="_blank"
 													rel="noopener noreferrer"
 													className="inline-flex items-center gap-1 text-primary hover:underline text-sm mt-1"
