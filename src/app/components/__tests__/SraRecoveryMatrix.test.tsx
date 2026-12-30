@@ -14,20 +14,6 @@ vi.mock("@/hooks/useSubscription", () => mockUseSubscription);
 
 // --- Helpers ---
 
-function setupSubscription(isInferno: boolean) {
-	mockUseSubscription.useSubscription.mockReturnValue({
-		tier: isInferno ? "INFERNO" : "FLAME",
-		rawTier: isInferno ? "INFERNO" : "FLAME",
-		status: "active",
-		currentPeriodEnd: null,
-		cancelAtPeriodEnd: false,
-		isLoading: false,
-		isEntitled: true,
-		isFlame: true,
-		isInferno,
-	});
-}
-
 // --- Fixtures ---
 
 const RECOVERIES: MuscleRecovery[] = [
@@ -113,7 +99,6 @@ describe("SraRecoveryMatrix", () => {
 	// --- Smoke ---
 
 	it("renders without crashing", () => {
-		setupSubscription(true);
 		const { container } = renderWithProviders(
 			<SraRecoveryMatrix recoveries={RECOVERIES} />,
 		);
@@ -123,7 +108,6 @@ describe("SraRecoveryMatrix", () => {
 	// --- Status labels for each muscle group ---
 
 	it("renders all muscle group cards with correct status labels", () => {
-		setupSubscription(true);
 		renderWithProviders(<SraRecoveryMatrix recoveries={RECOVERIES} />);
 
 		expect(screen.getByTestId("sra-card-chest")).toBeInTheDocument();
@@ -137,50 +121,9 @@ describe("SraRecoveryMatrix", () => {
 		expect(screen.getByText("Supercompensated")).toBeInTheDocument();
 	});
 
-	// --- Blurred overlay for non-INFERNO users ---
-
-	it("shows blurred overlay when user is not INFERNO", () => {
-		setupSubscription(false);
-		renderWithProviders(<SraRecoveryMatrix recoveries={RECOVERIES} />);
-
-		const overlay = screen.getByRole("region", {
-			name: "Premium feature preview",
-		});
-		expect(overlay).toBeInTheDocument();
-		expect(
-			screen.getByText("Unlock Training Intelligence"),
-		).toBeInTheDocument();
-		expect(screen.getByText("Upgrade to Inferno")).toBeInTheDocument();
-	});
-
-	// --- No overlay for INFERNO users ---
-
-	it("does NOT show overlay when user is INFERNO", () => {
-		setupSubscription(true);
-		renderWithProviders(<SraRecoveryMatrix recoveries={RECOVERIES} />);
-
-		expect(
-			screen.queryByRole("region", { name: "Premium feature preview" }),
-		).not.toBeInTheDocument();
-		expect(
-			screen.queryByText("Unlock Training Intelligence"),
-		).not.toBeInTheDocument();
-	});
-
-	// --- Content still rendered beneath overlay ---
-
-	it("still renders muscle group data beneath the overlay for non-INFERNO users", () => {
-		setupSubscription(false);
-		renderWithProviders(<SraRecoveryMatrix recoveries={RECOVERIES} />);
-
-		// Cards are still in the DOM (blurred, but present for preview)
-		expect(screen.getByTestId("sra-card-chest")).toBeInTheDocument();
-	});
-
 	// --- "No data" for zero-hours muscle groups ---
 
 	it('shows "No data" for muscle groups with zero hoursSinceLastTrained', () => {
-		setupSubscription(true);
 		renderWithProviders(
 			<SraRecoveryMatrix recoveries={[ZERO_HOURS_RECOVERY]} />,
 		);
@@ -192,7 +135,6 @@ describe("SraRecoveryMatrix", () => {
 	// --- hoursRemaining shown for FATIGUED/RECOVERING ---
 
 	it("shows hours remaining for FATIGUED status", () => {
-		setupSubscription(true);
 		renderWithProviders(
 			<SraRecoveryMatrix recoveries={[RECOVERIES[0]]} />, // Chest: FATIGUED, 10h remaining
 		);
@@ -200,7 +142,6 @@ describe("SraRecoveryMatrix", () => {
 	});
 
 	it("shows hours remaining for RECOVERING status", () => {
-		setupSubscription(true);
 		renderWithProviders(
 			<SraRecoveryMatrix recoveries={[RECOVERIES[1]]} />, // Back: RECOVERING, 18h remaining
 		);
@@ -208,7 +149,6 @@ describe("SraRecoveryMatrix", () => {
 	});
 
 	it("does NOT show hours remaining for RECOVERED status", () => {
-		setupSubscription(true);
 		renderWithProviders(
 			<SraRecoveryMatrix recoveries={[RECOVERIES[2]]} />, // Legs: RECOVERED
 		);
@@ -218,7 +158,6 @@ describe("SraRecoveryMatrix", () => {
 	// --- Inline recommendation callouts ---
 
 	it("renders inline SRA recommendation callouts", () => {
-		setupSubscription(true);
 		renderWithProviders(
 			<SraRecoveryMatrix recoveries={RECOVERIES} recommendations={SRA_RECOS} />,
 		);
@@ -231,7 +170,6 @@ describe("SraRecoveryMatrix", () => {
 	});
 
 	it("does NOT render callouts for non-SRA signals", () => {
-		setupSubscription(true);
 		renderWithProviders(
 			<SraRecoveryMatrix
 				recoveries={RECOVERIES}
@@ -243,7 +181,6 @@ describe("SraRecoveryMatrix", () => {
 	});
 
 	it("does not render recommendations section when no SRA recommendations provided", () => {
-		setupSubscription(true);
 		renderWithProviders(<SraRecoveryMatrix recoveries={RECOVERIES} />);
 
 		expect(screen.queryByTestId("sra-recommendations")).not.toBeInTheDocument();
@@ -252,7 +189,6 @@ describe("SraRecoveryMatrix", () => {
 	// --- Empty state ---
 
 	it("shows empty state when no recoveries provided", () => {
-		setupSubscription(true);
 		renderWithProviders(<SraRecoveryMatrix recoveries={[]} />);
 
 		expect(screen.getByText(/no recovery data/i)).toBeInTheDocument();

@@ -1,6 +1,6 @@
 -- Server-side tier matrix: FLAME writes
--- (20260920000900_flame_write_policies.sql, sections 1-5) and INFERNO reads
--- (20260920003800_inferno_read_policies.sql, section 6).
+-- (20260920000900_flame_write_policies.sql, sections 1-5) and biomechanics
+-- reads (20261230210000_two_plans_flame_unlocks_biomechanics.sql, section 6).
 --
 -- E is EMBER, F is FLAME, I is INFERNO (section 6 only), D is a past_due
 -- FLAME subscriber, X is a FREE creator that E and F follow / block.
@@ -719,22 +719,21 @@ RESET ROLE;
 SELECT set_config('request.jwt.claims', '', true);
 
 -- ---------------------------------------------------------------------------
--- 6. INFERNO reads (PR 38, 20260920003800_inferno_read_policies.sql).
+-- 6. Biomechanics reads (20261230210000, first gated by 20260920003800).
 --
---     User decision: force curves are INFERNO and paid capability is enforced
---     server-side, so the rows must not leave the database for a FLAME user.
---     This section proves the boundary itself, not a component notice:
+--     Two plans: force curves and the rest of the biomechanics data belong to
+--     FLAME, and paid capability is enforced server-side, so the rows must
+--     not leave the database for an EMBER user. This section proves:
 --       * the policy shape (exactly one permissive SELECT path per table,
---         carrying the INFERNO initPlan conjunct);
---       * EMBER and FLAME read ZERO rows from rep_telemetry, the
---         telemetry_points view the replay page actually queries,
---         vbt_assessments, session_phase_statistics and exercise_signatures —
---         even though the rows are theirs;
---       * INFERNO reads them all;
---       * FLAME still reads its session / exercise / set / rep_summaries, so
---         session replay degrades to rep-by-rep instead of disappearing;
---       * the service role still reads a FLAME user's telemetry, which is what
---         keeps the GDPR export (export-user-data) whole after the gate.
+--         carrying the FLAME initPlan conjunct);
+--       * EMBER reads ZERO rows from rep_telemetry, the telemetry_points view
+--         the replay page actually queries, vbt_assessments,
+--         session_phase_statistics and exercise_signatures — even though the
+--         rows are its own;
+--       * FLAME reads them all, and so does the retired INFERNO tier;
+--       * the service role still reads an EMBER user's telemetry, which is
+--         what keeps the GDPR export (export-user-data) whole;
+--       * FLAME and INFERNO may hold more than EMBER's three active goals.
 -- ---------------------------------------------------------------------------
 
 CREATE FUNCTION pg_temp.visible_rows(p_relation text) RETURNS integer
@@ -748,10 +747,10 @@ BEGIN
 END
 $vis$;
 
-CREATE TEMP TABLE inferno_tables (table_name text PRIMARY KEY) ON COMMIT DROP;
+CREATE TEMP TABLE biomechanics_tables (table_name text PRIMARY KEY) ON COMMIT DROP;
 -- rep_telemetry is a security_invoker view since 20260925200000; the policy
 -- lives on its two backing tables.
-INSERT INTO inferno_tables VALUES
+INSERT INTO biomechanics_tables VALUES
     ('set_telemetry'),
     ('rep_telemetry_legacy'),
     ('vbt_assessments'),
@@ -764,7 +763,7 @@ INSERT INTO inferno_tables VALUES
 SELECT is(
     (
         SELECT count(*)::integer
-        FROM inferno_tables t
+        FROM biomechanics_tables t
         WHERE (
             SELECT count(*)
             FROM pg_policies p
@@ -776,7 +775,7 @@ SELECT is(
         ) <> 1
     ),
     0,
-    'each INFERNO table exposes exactly one permissive SELECT path to authenticated'
+    'each biomechanics table exposes exactly one permissive SELECT path to authenticated'
 );
 
 -- Row-driven shape assertions cannot notice a policy that vanished, so pin
@@ -785,39 +784,39 @@ SELECT is(
     (
         SELECT count(*)::integer
         FROM pg_policies p
-        JOIN inferno_tables t ON t.table_name = p.tablename
+        JOIN biomechanics_tables t ON t.table_name = p.tablename
         WHERE p.schemaname = 'public'
           AND p.cmd IN ('SELECT', 'ALL')
           AND p.roles && ARRAY['authenticated', 'public']::name[]
     ),
-    (SELECT count(*)::integer FROM inferno_tables),
-    'every INFERNO table still carries its authenticated SELECT policy'
+    (SELECT count(*)::integer FROM biomechanics_tables),
+    'every biomechanics table still carries its authenticated SELECT policy'
 );
 
 SELECT ok(
-    p.qual LIKE '%( SELECT user_has_min_tier(''INFERNO''::text) AS user_has_min_tier)%'
+    p.qual LIKE '%( SELECT user_has_min_tier(''FLAME''::text) AS user_has_min_tier)%'
         AND p.qual LIKE '%( SELECT auth.uid() AS uid)%',
-    format('%s SELECT policy "%s" checks INFERNO and auth.uid() as initPlans', p.tablename, p.policyname)
+    format('%s SELECT policy "%s" checks FLAME and auth.uid() as initPlans', p.tablename, p.policyname)
 )
 FROM pg_policies p
-JOIN inferno_tables t ON t.table_name = p.tablename
+JOIN biomechanics_tables t ON t.table_name = p.tablename
 WHERE p.schemaname = 'public'
   AND p.cmd IN ('SELECT', 'ALL')
   AND p.roles && ARRAY['authenticated', 'public']::name[]
 ORDER BY p.tablename, p.policyname;
 
 -- rep_summaries is the rep-by-rep replay source and must stay untouched by
--- the INFERNO gate, or FLAME replay dies with the force curves.
+-- the FLAME gate: EMBER reads rep summaries in its session detail.
 SELECT is(
     (
         SELECT count(*)::integer
         FROM pg_policies p
         WHERE p.schemaname = 'public'
           AND p.tablename = 'rep_summaries'
-          AND coalesce(p.qual, '') LIKE '%INFERNO%'
+          AND coalesce(p.qual, '') LIKE '%user_has_min_tier%'
     ),
     0,
-    'rep_summaries reads are not gated at INFERNO'
+    'rep_summaries reads are not tier-gated'
 );
 
 -- The replay page reads telemetry_points, not rep_telemetry. The view only
@@ -916,9 +915,13 @@ FROM (VALUES
     ('exercise_signatures')
 ) AS c(rel);
 
--- FLAME F: pays for session replay, not for force curves. The rows are F's
--- own and F is authenticated as their owner — the tier is the only thing
--- standing between F and the data.
+SELECT is(
+    (SELECT count(*)::integer FROM public.rep_telemetry WHERE user_id = 'e1e1e1e1-0000-4000-8000-00000000000e'),
+    0,
+    'EMBER cannot read even its own telemetry by explicit user_id'
+);
+
+-- FLAME F: force curves are part of the plan.
 SELECT pg_temp.act_as('f1f1f1f1-0000-4000-8000-00000000000f');
 
 SELECT is(public.user_has_min_tier('FLAME'), true, 'F is FLAME');
@@ -926,8 +929,8 @@ SELECT is(public.user_has_min_tier('INFERNO'), false, 'F is below INFERNO');
 
 SELECT is(
     pg_temp.visible_rows(c.rel),
-    0,
-    'FLAME reads no rows from ' || c.rel
+    1,
+    'FLAME reads its own row, and only that, from ' || c.rel
 )
 FROM (VALUES
     ('rep_telemetry'),
@@ -938,13 +941,7 @@ FROM (VALUES
     ('exercise_signatures')
 ) AS c(rel);
 
-SELECT is(
-    (SELECT count(*)::integer FROM public.rep_telemetry WHERE user_id = 'f1f1f1f1-0000-4000-8000-00000000000f'),
-    0,
-    'FLAME cannot read even its own telemetry by explicit user_id'
-);
-
--- …and still reads everything rep-by-rep replay is built from.
+-- …and everything rep-by-rep replay is built from.
 SELECT is(
     (SELECT count(*)::integer FROM public.workout_sessions WHERE id = 'f1f1f1f1-0020-4000-8000-00000000000f'),
     1,
@@ -963,10 +960,10 @@ SELECT is(
 SELECT is(
     (SELECT count(*)::integer FROM public.rep_summaries WHERE set_id = 'f1f1f1f1-0022-4000-8000-00000000000f'),
     1,
-    'FLAME still reads its own rep summaries, so replay degrades to rep-by-rep'
+    'FLAME still reads its own rep summaries, for rep-by-rep replay'
 );
 
--- INFERNO I: paid for the force curves, gets them.
+-- INFERNO I: no longer sold, but it keeps everything FLAME has.
 SELECT pg_temp.act_as('a1a1a1a1-0000-4000-8000-00000000000a');
 
 SELECT is(public.user_has_min_tier('INFERNO'), true, 'I is INFERNO');
@@ -985,6 +982,36 @@ FROM (VALUES
     ('exercise_signatures')
 ) AS c(rel);
 
+-- Goal cap: 3 for EMBER, none for FLAME and INFERNO.
+SELECT lives_ok(
+    $sql$
+        INSERT INTO public.user_goals (user_id, goal_type, target_value, target_unit)
+        SELECT 'a1a1a1a1-0000-4000-8000-00000000000a', 'frequency', n, 'workouts'
+        FROM generate_series(1, 4) AS n
+    $sql$,
+    'INFERNO may hold four active goals'
+);
+SELECT pg_temp.act_as('f1f1f1f1-0000-4000-8000-00000000000f');
+SELECT lives_ok(
+    $sql$
+        INSERT INTO public.user_goals (user_id, goal_type, target_value, target_unit)
+        SELECT 'f1f1f1f1-0000-4000-8000-00000000000f', 'frequency', n, 'workouts'
+        FROM generate_series(1, 4) AS n
+    $sql$,
+    'FLAME may hold four active goals'
+);
+SELECT pg_temp.act_as('e1e1e1e1-0000-4000-8000-00000000000e');
+SELECT throws_ok(
+    $sql$
+        INSERT INTO public.user_goals (user_id, goal_type, target_value, target_unit)
+        SELECT 'e1e1e1e1-0000-4000-8000-00000000000e', 'frequency', n, 'workouts'
+        FROM generate_series(1, 4) AS n
+    $sql$,
+    'P0001',
+    'Goal limit reached for your subscription tier',
+    'EMBER stays at three active goals'
+);
+
 RESET ROLE;
 
 -- The GDPR export reads with the service role (export-user-data), which
@@ -992,9 +1019,9 @@ RESET ROLE;
 SET LOCAL ROLE service_role;
 
 SELECT is(
-    (SELECT count(*)::integer FROM public.rep_telemetry WHERE user_id = 'f1f1f1f1-0000-4000-8000-00000000000f'),
+    (SELECT count(*)::integer FROM public.rep_telemetry WHERE user_id = 'e1e1e1e1-0000-4000-8000-00000000000e'),
     1,
-    'the service role still reads a FLAME user telemetry, so the export stays whole'
+    'the service role still reads an EMBER user telemetry, so the export stays whole'
 );
 
 RESET ROLE;

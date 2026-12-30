@@ -13,6 +13,7 @@
 
 ### Changed
 
+- Two plans instead of three: force curves, biomechanics, muscle recovery, training recommendations and unlimited goals are now part of Flame, and Inferno is no longer sold.
 - Colours come from theme tokens instead of inline hex and Tailwind palette classes. Brand marks, mobile-synced profile colours, fixed danger buttons and print styles are the documented exceptions.
 - Desktop sidebar groups Train (collapsible) / Explore / Account, shows name, tier and streak, and marks exactly one link `aria-current`. The mobile bar is Dashboard, Workouts, Routines, Analytics and More; the drawer holds every other page.
 - Profile opens the tab named in `?tab=` (the sidebar's Settings link).

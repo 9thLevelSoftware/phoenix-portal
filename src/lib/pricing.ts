@@ -1,5 +1,7 @@
 // SINGLE SOURCE OF TRUTH for tier pricing. Do NOT hardcode prices elsewhere.
 // All components displaying prices should import from this module.
+// Only plans on sale belong here. INFERNO was folded into FLAME (2026-12-30);
+// the tier value stays valid for any subscription still on it.
 
 import type { SubscriptionTier } from "@/hooks/useSubscription";
 
@@ -30,7 +32,7 @@ export const TIER_PRICING: TierPricing[] = [
 			"Cloud sync & backup",
 			"Restore workouts across devices",
 			"Workout history, dashboard & personal records",
-			"Session detail, goals & recovery",
+			"Session detail, recovery & up to 3 goals",
 		],
 	},
 	{
@@ -45,27 +47,14 @@ export const TIER_PRICING: TierPricing[] = [
 			import.meta.env.VITE_PADDLE_FLAME_ANNUAL_PRICE_ID ?? "",
 		features: [
 			"Everything in Ember",
-			"Community hub, routines & cycles",
-			"Analytics, leaderboards, challenges & compare",
-			"Integrations (Strava, Hevy, Liftosaur) & session replay (rep-by-rep)",
+			"Analytics: trends, compare, force curves & session replay",
+			"Workout review with suggested weights",
+			"Build routines & cycles in the portal",
+			"Community: share routines & cycles, challenges & leaderboards",
+			"Biomechanics: velocity zones, range of motion, form & muscle recovery",
+			"Training recommendations & unlimited goals",
+			"Integrations (Strava, Hevy, Liftosaur)",
 			"Data sharing: send your own data to an endpoint you choose (webhooks)",
 		],
-	},
-	{
-		name: "Inferno",
-		tier: "INFERNO",
-		monthlyPrice: "$25",
-		annualPrice: "$249",
-		annualMonthly: "$20.75",
-		paddleMonthlyPriceId:
-			import.meta.env.VITE_PADDLE_INFERNO_MONTHLY_PRICE_ID ?? "",
-		paddleAnnualPriceId:
-			import.meta.env.VITE_PADDLE_INFERNO_ANNUAL_PRICE_ID ?? "",
-		features: [
-			"Everything in Flame",
-			"Advanced biomechanics (force, VBT, ROM, SRA, form)",
-			"Force curves & VBT zones",
-		],
-		comingSoon: false,
 	},
 ];

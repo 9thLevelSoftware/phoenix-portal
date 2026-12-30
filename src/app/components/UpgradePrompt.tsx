@@ -4,19 +4,18 @@ import { Button } from "@/app/components/ui/button";
 import { Card } from "@/app/components/ui/card";
 import { TIER_PRICING } from "@/lib/pricing";
 
-type PaidTier = "EMBER" | "FLAME" | "INFERNO";
+type PaidTier = "EMBER" | "FLAME";
 
 // Icon sets per tier for display alongside benefit labels
 const TIER_ICONS: Record<PaidTier, (typeof Flame)[]> = {
 	EMBER: [Zap, Flame, Crown],
 	FLAME: [Flame, Zap, Crown],
-	INFERNO: [Crown, Zap, Flame],
 };
 
 // Derive benefits from shared pricing constants (single source of truth)
 const TIER_BENEFITS: Record<PaidTier, { icon: typeof Flame; label: string }[]> =
 	Object.fromEntries(
-		(["EMBER", "FLAME", "INFERNO"] as const).map((tier) => {
+		(["EMBER", "FLAME"] as const).map((tier) => {
 			// biome-ignore lint/style/noNonNullAssertion: TIER_PRICING always contains all paid tiers
 			const pricing = TIER_PRICING.find((t) => t.tier === tier)!;
 			const icons = TIER_ICONS[tier];
@@ -45,11 +44,6 @@ const TIER_COLORS: Record<
 		glow: "from-primary/10 to-chart-2/10",
 		accent: "text-primary",
 	},
-	INFERNO: {
-		border: "border-accent/40",
-		glow: "from-accent/10 to-warning/10",
-		accent: "text-accent",
-	},
 };
 
 interface UpgradePromptProps {
@@ -60,7 +54,6 @@ interface UpgradePromptProps {
 const PLAN_WITH_ARTICLE: Record<PaidTier, string> = {
 	EMBER: "an Ember",
 	FLAME: "a Flame",
-	INFERNO: "an Inferno",
 };
 
 export function UpgradePrompt({

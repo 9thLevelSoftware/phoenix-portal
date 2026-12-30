@@ -230,7 +230,7 @@ before adding a table to it.
 - **Three lists must agree** (`tests/security/data-sharing-scopes.test.ts`):
   `dataSharingScopes.ts`, `private.webhook_entity_sources`, and
   `USER_DATA_MANIFEST`. Every manifest table is either part of an entity or in
-  `NOT_SHAREABLE` with a reason. Never share an INFERNO-gated table, raw
+  `NOT_SHAREABLE` with a reason. Never share the biomechanics tables, raw
   telemetry, or Strava-sourced `external_activities` rows.
 - **`_shared/webhookTarget.ts` is the only code that may fetch a user-chosen
   URL.** https only, public addresses only (checked on save and before every

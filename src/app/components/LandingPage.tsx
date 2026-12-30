@@ -79,7 +79,6 @@ type SocialAuthAvailabilityStatus = "pending" | "loaded" | "failed";
 const TIER_BADGE_STYLES: Record<string, string> = {
 	EMBER: "bg-primary/20 text-primary border-primary/30",
 	FLAME: "bg-destructive/20 text-destructive border-destructive/30",
-	INFERNO: "bg-warning/20 text-warning border-warning/30",
 };
 
 export function LandingPage() {
@@ -329,7 +328,7 @@ export function LandingPage() {
 		{
 			icon: Target,
 			title: "Biomechanics & Asymmetry",
-			badge: "INFERNO",
+			badge: "FLAME",
 			description:
 				"Cable A/B force comparison catches left-right imbalances at the 2% threshold. Full biomechanics dashboard with velocity-based training zones.",
 		},
@@ -984,7 +983,7 @@ export function LandingPage() {
 						</p>
 					</motion.div>
 
-					<div className="grid grid-cols-1 md:grid-cols-3 gap-8 max-w-5xl mx-auto">
+					<div className="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-3xl mx-auto">
 						{pricingTiers.map((tier, index) => (
 							<motion.div
 								key={tier.name}

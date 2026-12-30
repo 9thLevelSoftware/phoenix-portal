@@ -2,7 +2,7 @@ import { Outlet } from "react-router";
 import { SubscriptionGate } from "@/app/components/SubscriptionGate";
 
 interface SubscribedRouteProps {
-	requiredTier?: "EMBER" | "FLAME" | "INFERNO";
+	requiredTier?: "EMBER" | "FLAME";
 }
 
 /**

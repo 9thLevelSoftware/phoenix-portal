@@ -1,5 +1,5 @@
 -- NF-36 (20260925900000): velocity_estimated_1rm_kg is not client-readable, and
--- the two progress RPCs return it only to INFERNO. Moved out of
+-- the two progress RPCs return it only to FLAME and above (20261230210000). Moved out of
 -- security_hardening.test.sql together with the migration.
 
 BEGIN;
@@ -30,20 +30,20 @@ SELECT is_empty(
 );
 
 -- ---------------------------------------------------------------------------
--- Fixtures (postgres): F is FLAME, I is INFERNO; each has one session and one
+-- Fixtures (postgres): E is EMBER, F is FLAME; each has one session and one
 -- exercise_progress row carrying a VBT 1RM of 99.
 -- ---------------------------------------------------------------------------
 INSERT INTO auth.users (id, email) VALUES
-    ('23100000-0000-4000-8000-0000000000f1'::uuid, 'hardening-flame@example.test'),
-    ('23100000-0000-4000-8000-0000000000a1'::uuid, 'hardening-inferno@example.test')
+    ('23100000-0000-4000-8000-0000000000f1'::uuid, 'hardening-ember@example.test'),
+    ('23100000-0000-4000-8000-0000000000a1'::uuid, 'hardening-flame@example.test')
 ON CONFLICT (id) DO NOTHING;
 INSERT INTO public.profiles (id) VALUES
     ('23100000-0000-4000-8000-0000000000f1'),
     ('23100000-0000-4000-8000-0000000000a1')
 ON CONFLICT (id) DO NOTHING;
 INSERT INTO public.subscriptions (user_id, tier, status, current_period_end) VALUES
-    ('23100000-0000-4000-8000-0000000000f1', 'FLAME', 'active', now() + INTERVAL '30 days'),
-    ('23100000-0000-4000-8000-0000000000a1', 'INFERNO', 'active', now() + INTERVAL '30 days')
+    ('23100000-0000-4000-8000-0000000000f1', 'EMBER', 'active', now() + INTERVAL '30 days'),
+    ('23100000-0000-4000-8000-0000000000a1', 'FLAME', 'active', now() + INTERVAL '30 days')
 ON CONFLICT (user_id) DO UPDATE
 SET tier = EXCLUDED.tier, status = EXCLUDED.status, current_period_end = EXCLUDED.current_period_end;
 INSERT INTO public.workout_sessions (id, user_id) VALUES
@@ -76,12 +76,12 @@ SELECT results_eq(
     $sql$ SELECT estimated_1rm_kg::integer, velocity_estimated_1rm_kg
           FROM public.exercise_progress_series('Hardening Press') $sql$,
     $v$ VALUES (50, NULL::numeric) $v$,
-    'FLAME: exercise_progress_series returns the row with the VBT 1RM nulled'
+    'EMBER: exercise_progress_series returns the row with the VBT 1RM nulled'
 );
 SELECT is(
     public.exercise_progress_series_many(ARRAY['Hardening Press']) -> 0 -> 'rows' -> 0 -> 'velocity_estimated_1rm_kg',
     'null'::jsonb,
-    'FLAME: exercise_progress_series_many carries the key, nulled'
+    'EMBER: exercise_progress_series_many carries the key, nulled'
 );
 
 SELECT set_config(
@@ -93,17 +93,17 @@ SELECT results_eq(
     $sql$ SELECT velocity_estimated_1rm_kg::integer
           FROM public.exercise_progress_series('Hardening Press') $sql$,
     $v$ VALUES (99) $v$,
-    'INFERNO: exercise_progress_series returns the VBT 1RM'
+    'FLAME: exercise_progress_series returns the VBT 1RM'
 );
 SELECT is(
     (public.exercise_progress_series_many(ARRAY['Hardening Press']) -> 0 -> 'rows' -> 0 ->> 'velocity_estimated_1rm_kg')::numeric::integer,
     99,
-    'INFERNO: exercise_progress_series_many returns the VBT 1RM'
+    'FLAME: exercise_progress_series_many returns the VBT 1RM'
 );
 SELECT is(
     (SELECT count(*)::integer FROM public.exercise_progress_series('Hardening Press')),
     1,
-    'the DEFINER series is still caller-scoped: INFERNO sees only its own row'
+    'the DEFINER series is still caller-scoped: FLAME sees only its own row'
 );
 RESET ROLE;
 

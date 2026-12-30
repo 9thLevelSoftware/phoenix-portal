@@ -300,7 +300,7 @@ export function AppRoutes() {
 						>
 							<Route path="/integrations" element={<Integrations />} />
 						</Route>
-						{/* Session replay (KD-9; Inferno differentiator is biomechanics) */}
+						{/* Session replay (KD-9) */}
 						<Route
 							element={
 								<SubscribedRoute

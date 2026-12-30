@@ -68,7 +68,6 @@ const mockSubscription = vi.hoisted(() => ({
 		error: null,
 		refetch: vi.fn(),
 		isFlame: false,
-		isInferno: false,
 	},
 }));
 
@@ -98,7 +97,6 @@ describe("Profile", () => {
 			needsPaymentUpdate: false,
 			isStale: false,
 			isFlame: false,
-			isInferno: false,
 		});
 	});
 

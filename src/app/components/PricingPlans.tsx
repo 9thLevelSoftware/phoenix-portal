@@ -972,7 +972,7 @@ export function PricingPlans() {
 						</Button>
 					</div>
 				) : (
-					<div className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-5xl mx-auto">
+					<div className="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-3xl mx-auto">
 						{TIERS.map((tierConfig) => {
 							const Icon = tierConfig.icon;
 							const isCurrent = isEntitled && currentTier === tierConfig.tier;

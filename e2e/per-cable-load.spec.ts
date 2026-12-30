@@ -30,7 +30,7 @@ function set(id: string, exerciseId: string, weightKg: number) {
 
 async function seed(page: Parameters<typeof mockAuthenticatedApp>[0]) {
 	await mockAuthenticatedApp(page, {
-		tier: "INFERNO",
+		tier: "FLAME",
 		workoutSessions: [
 			{
 				id: SESSION_ID,

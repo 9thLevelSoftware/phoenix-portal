@@ -74,14 +74,14 @@ const faqCategories: FAQCategory[] = [
 				question: "What subscription tiers are available?",
 				answer: (
 					<p>
-						We offer three tiers: <strong>Ember</strong> ($5/mo — cloud sync,
-						dashboard, workout history, session detail, goals, and recovery),{" "}
-						<strong>Flame</strong> ($15/mo — everything in Ember plus analytics,
-						community, routines, cycles, leaderboards, challenges, compare,
-						session replay, and third-party connections like Strava, Hevy, and
-						Liftosaur), and <strong>Inferno</strong> ($25/mo — everything in
-						Flame plus advanced biomechanics: force, VBT, ROM, SRA, and form).
-						Fitbit and Garmin Connect are not available yet. See the{" "}
+						We offer two plans: <strong>Ember</strong> ($5/mo — cloud sync,
+						dashboard, workout history, session detail, recovery, and up to
+						three goals) and <strong>Flame</strong> ($15/mo — everything in
+						Ember plus analytics, force curves and session replay, workout
+						review with suggested weights, building routines and cycles,
+						community sharing, challenges, leaderboards, unlimited goals, and
+						third-party connections like Strava, Hevy, and Liftosaur). Fitbit
+						and Garmin Connect are not available yet. See the{" "}
 						<Link to="/pricing" className="text-primary hover:underline">
 							Pricing page
 						</Link>{" "}
@@ -178,9 +178,9 @@ const faqCategories: FAQCategory[] = [
 				answer: (
 					<p>
 						Ember includes your dashboard, workout history, goals, and recovery.
-						Flame adds volume trends, muscle balance, training load, and
-						rep-by-rep session replay. Inferno adds force curves, velocity
-						zones, range of motion, and form analysis.
+						Flame adds volume trends, muscle balance, training load, session
+						replay with force curves, velocity zones, range of motion, and form
+						analysis.
 					</p>
 				),
 			},

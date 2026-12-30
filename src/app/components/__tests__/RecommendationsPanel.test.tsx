@@ -14,20 +14,6 @@ vi.mock("@/hooks/useSubscription", () => mockUseSubscription);
 
 // --- Helpers ---
 
-function setupSubscription(isInferno: boolean) {
-	mockUseSubscription.useSubscription.mockReturnValue({
-		tier: isInferno ? "INFERNO" : "FLAME",
-		rawTier: isInferno ? "INFERNO" : "FLAME",
-		status: "active",
-		currentPeriodEnd: null,
-		cancelAtPeriodEnd: false,
-		isLoading: false,
-		isEntitled: true,
-		isFlame: true,
-		isInferno,
-	});
-}
-
 // --- Fixtures ---
 
 const RECOMMENDATIONS: Recommendation[] = [
@@ -85,7 +71,6 @@ describe("RecommendationsPanel", () => {
 	// --- Smoke ---
 
 	it("renders without crashing with recommendations", () => {
-		setupSubscription(true);
 		const { container } = renderWithProviders(
 			<RecommendationsPanel recommendations={RECOMMENDATIONS} />,
 		);
@@ -95,7 +80,6 @@ describe("RecommendationsPanel", () => {
 	// --- Collapsed state shows header + badge ---
 
 	it("shows recommendation count badge in collapsed header", () => {
-		setupSubscription(true);
 		renderWithProviders(
 			<RecommendationsPanel recommendations={RECOMMENDATIONS} />,
 		);
@@ -107,7 +91,6 @@ describe("RecommendationsPanel", () => {
 	});
 
 	it("does not show badge when there are no recommendations", () => {
-		setupSubscription(true);
 		renderWithProviders(<RecommendationsPanel recommendations={[]} />);
 
 		expect(
@@ -118,7 +101,6 @@ describe("RecommendationsPanel", () => {
 	// --- Expand / collapse ---
 
 	it("does not show recommendation list when collapsed (default)", () => {
-		setupSubscription(true);
 		renderWithProviders(
 			<RecommendationsPanel recommendations={RECOMMENDATIONS} />,
 		);
@@ -129,7 +111,6 @@ describe("RecommendationsPanel", () => {
 	});
 
 	it("shows recommendation list when header button is clicked", () => {
-		setupSubscription(true);
 		renderWithProviders(
 			<RecommendationsPanel recommendations={RECOMMENDATIONS} />,
 		);
@@ -143,7 +124,6 @@ describe("RecommendationsPanel", () => {
 	// --- Sort by priority ---
 
 	it("sorts displayed items by priority (critical first)", () => {
-		setupSubscription(true);
 		renderWithProviders(
 			<RecommendationsPanel recommendations={RECOMMENDATIONS} />,
 		);
@@ -179,7 +159,6 @@ describe("RecommendationsPanel", () => {
 	// --- Max 8 + "Show all" ---
 
 	it("shows max 8 items and displays Show all button when more exist", () => {
-		setupSubscription(true);
 		renderWithProviders(
 			<RecommendationsPanel recommendations={MANY_RECOMMENDATIONS} />,
 		);
@@ -200,7 +179,6 @@ describe("RecommendationsPanel", () => {
 	});
 
 	it("shows all items after clicking Show all", () => {
-		setupSubscription(true);
 		renderWithProviders(
 			<RecommendationsPanel recommendations={MANY_RECOMMENDATIONS} />,
 		);
@@ -217,7 +195,6 @@ describe("RecommendationsPanel", () => {
 	});
 
 	it("does NOT show Show all button when 8 or fewer recommendations", () => {
-		setupSubscription(true);
 		renderWithProviders(
 			<RecommendationsPanel recommendations={RECOMMENDATIONS} />,
 		);
@@ -232,7 +209,6 @@ describe("RecommendationsPanel", () => {
 	// --- Empty state ---
 
 	it("shows empty state when no recommendations", () => {
-		setupSubscription(true);
 		renderWithProviders(<RecommendationsPanel recommendations={[]} />);
 
 		fireEvent.click(
@@ -245,7 +221,6 @@ describe("RecommendationsPanel", () => {
 	// --- Metric display ---
 
 	it("shows metric data when present on a recommendation", () => {
-		setupSubscription(true);
 		renderWithProviders(
 			<RecommendationsPanel recommendations={[RECOMMENDATIONS[0]]} />,
 		);
@@ -257,52 +232,5 @@ describe("RecommendationsPanel", () => {
 		// The metric row shows "Current: 22 sets / Threshold: 20 sets"
 		expect(screen.getByText(/Current:/)).toBeInTheDocument();
 		expect(screen.getByText(/Threshold:/)).toBeInTheDocument();
-	});
-
-	// --- INFERNO gating ---
-
-	it("shows blurred overlay for non-INFERNO users", () => {
-		setupSubscription(false);
-		renderWithProviders(
-			<RecommendationsPanel recommendations={RECOMMENDATIONS} />,
-		);
-
-		const overlay = screen.getByRole("region", {
-			name: "Premium feature preview",
-		});
-		expect(overlay).toBeInTheDocument();
-		expect(
-			screen.getByText("Unlock Training Recommendations"),
-		).toBeInTheDocument();
-		expect(
-			screen.getByText(
-				"Get prioritized, actionable training advice based on your data.",
-			),
-		).toBeInTheDocument();
-		expect(screen.getByText("Upgrade to Inferno")).toBeInTheDocument();
-	});
-
-	it("does NOT show overlay for INFERNO users", () => {
-		setupSubscription(true);
-		renderWithProviders(
-			<RecommendationsPanel recommendations={RECOMMENDATIONS} />,
-		);
-
-		expect(
-			screen.queryByRole("region", { name: "Premium feature preview" }),
-		).not.toBeInTheDocument();
-		expect(
-			screen.queryByText("Unlock Training Recommendations"),
-		).not.toBeInTheDocument();
-	});
-
-	it("still renders header beneath the overlay for non-INFERNO users", () => {
-		setupSubscription(false);
-		renderWithProviders(
-			<RecommendationsPanel recommendations={RECOMMENDATIONS} />,
-		);
-
-		// Panel header text is in DOM (blurred but present)
-		expect(screen.getByText("Training Recommendations")).toBeInTheDocument();
 	});
 });

@@ -280,13 +280,13 @@ export const DATA_SHARING_OMITTED_COLUMNS: Readonly<Record<string, readonly stri
 export const NOT_SHAREABLE: Readonly<Record<string, string>> = {
 	// Size and tier
 	rep_telemetry:
-		"Raw force-curve samples: megabytes per session, and INFERNO-gated for reads.",
+		"Raw force-curve samples: megabytes per session.",
 	session_phase_statistics:
-		"INFERNO-gated biomechanics; a FLAME endpoint must not carry data its owner cannot read in the portal.",
+		"Derived biomechanics; kept in the portal, not part of the shared training log.",
 	vbt_assessments:
-		"INFERNO-gated biomechanics; a FLAME endpoint must not carry data its owner cannot read in the portal.",
+		"Derived biomechanics; kept in the portal, not part of the shared training log.",
 	exercise_signatures:
-		"INFERNO-gated biomechanics; a FLAME endpoint must not carry data its owner cannot read in the portal.",
+		"Derived biomechanics; kept in the portal, not part of the shared training log.",
 	telemetry_analysis: "Derived from raw telemetry; prod-only table.",
 	// Account, billing and consent state
 	subscriptions: "Billing state, not training data.",

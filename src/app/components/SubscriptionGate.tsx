@@ -6,7 +6,7 @@ import { useSubscription } from "@/hooks/useSubscription";
 import { TIER_LEVEL } from "@/lib/subscription-entitlement";
 
 interface SubscriptionGateProps {
-	requiredTier: "EMBER" | "FLAME" | "INFERNO";
+	requiredTier: "EMBER" | "FLAME";
 	children: ReactNode;
 	fallback?: ReactNode;
 	featureName?: string;

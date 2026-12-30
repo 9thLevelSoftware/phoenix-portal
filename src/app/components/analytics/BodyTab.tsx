@@ -297,7 +297,7 @@ export default function BodyTab({
 				/>
 			</Suspense>
 
-			{/* SRA Recovery Matrix (self-gates for INFERNO) */}
+			{/* SRA Recovery Matrix */}
 			<Suspense fallback={<Skeleton className="h-48 w-full" />}>
 				<SraRecoveryMatrix
 					recoveries={muscleRecoveries}
@@ -305,7 +305,7 @@ export default function BodyTab({
 				/>
 			</Suspense>
 
-			{/* Recommendations Panel (self-gates for INFERNO) */}
+			{/* Recommendations Panel */}
 			<Suspense fallback={<Skeleton className="h-24 w-full" />}>
 				<RecommendationsPanel recommendations={recommendations} />
 			</Suspense>

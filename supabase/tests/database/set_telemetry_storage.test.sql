@@ -1,5 +1,5 @@
 -- Per-set telemetry storage (20260925200000, F-015 / F-037).
---   * set_telemetry: one row per set, aligned arrays, RLS + INFERNO read gate,
+--   * set_telemetry: one row per set, aligned arrays, RLS + FLAME read gate,
 --     no client writes;
 --   * rep_telemetry / telemetry_points: security_invoker per-sample views;
 --     legacy rows are served until their set is folded, never twice;
@@ -382,8 +382,8 @@ SELECT lives_ok(
 SELECT diag('database:set-telemetry-read-gate');
 
 INSERT INTO public.subscriptions (user_id, tier, status, current_period_end) VALUES
-    ('25250000-0000-4000-8000-000000000001', 'FLAME', 'active', now() + interval '30 days'),
-    ('25250000-0000-4000-8000-000000000002', 'INFERNO', 'active', now() + interval '30 days')
+    ('25250000-0000-4000-8000-000000000001', 'EMBER', 'active', now() + interval '30 days'),
+    ('25250000-0000-4000-8000-000000000002', 'FLAME', 'active', now() + interval '30 days')
 ON CONFLICT (user_id) DO UPDATE SET tier = EXCLUDED.tier, status = EXCLUDED.status,
     current_period_end = EXCLUDED.current_period_end;
 
@@ -394,13 +394,13 @@ SELECT is(
       + (SELECT count(*)::int FROM public.set_telemetry)
       + (SELECT count(*)::int FROM public.rep_telemetry_legacy),
     0,
-    'a FLAME owner reads none of its own telemetry, through any relation'
+    'an EMBER owner reads none of its own telemetry, through any relation'
 );
 SELECT set_config('request.jwt.claims', '{"sub":"25250000-0000-4000-8000-000000000002","role":"authenticated"}', true);
 SELECT results_eq(
     $sql$ SELECT id FROM public.telemetry_points ORDER BY timestamp_ms, id $sql$,
     $sql$ VALUES (pg_temp.sample(91)), (pg_temp.sample(49)) $sql$,
-    'an INFERNO user reads its own samples (including its row in another account''s set), and only its own, through telemetry_points'
+    'a FLAME user reads its own samples (including its row in another account''s set), and only its own, through telemetry_points'
 );
 RESET ROLE;
 SELECT set_config('request.jwt.claims', '', true);

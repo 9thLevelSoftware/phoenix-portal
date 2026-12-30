@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router";
+import { useNavigate, useParams } from "react-router";
 import { DataFreshnessStrip } from "@/app/components/analytics/DataFreshnessStrip";
 import { SubscriptionGate } from "@/app/components/SubscriptionGate";
 import { Button } from "@/app/components/ui/button";
@@ -43,7 +43,7 @@ export function SessionReplay() {
 	const { sessionId } = useParams<{ sessionId: string }>();
 	const navigate = useNavigate();
 	const isMobile = useIsMobile();
-	const { isFlame, isInferno } = useSubscription();
+	const { isFlame } = useSubscription();
 
 	const {
 		currentSetIndex,
@@ -361,16 +361,17 @@ export function SessionReplay() {
 					</>
 				)}
 
-				{/* Why there is no force curve. Per-sample telemetry is INFERNO and
-				    is gated in RLS (20260920003800_inferno_read_policies.sql), so a
-				    FLAME user reads zero rows and gets the same empty array as a set
-				    whose dense telemetry has not synced yet. The page says which. */}
+				{/* No per-sample telemetry: the set synced before force curves were
+				    part of the plan, or has not finished syncing. */}
 				{telemetryData && telemetryData.telemetry.length === 0 && (
-					<ForceCurveNotice isInferno={isInferno} />
+					<div className="rounded-lg border border-secondary bg-surface-2 p-4 text-sm text-muted-foreground">
+						This set has no force curve. Curves come with workouts synced from
+						an up-to-date phone app on the Flame plan. Here is the rep-by-rep
+						view.
+					</div>
 				)}
 
-				{/* Rep-summary replay: what FLAME pays for, and the fallback for sets
-				    that synced summaries before dense telemetry */}
+				{/* Rep-summary replay: the fallback for sets without telemetry */}
 				{telemetryData &&
 					telemetryData.telemetry.length === 0 &&
 					telemetryData.repSummaries.length > 0 && (
@@ -427,41 +428,6 @@ export function SessionReplay() {
 					)}
 			</div>
 		</SubscriptionGate>
-	);
-}
-
-/**
- * Explicit degrade notice for a set with no per-sample telemetry.
- *
- * Force curves are an INFERNO feature and the data is gated server-side, so
- * the browser cannot tell "you have not paid for this" apart from "this set
- * has not synced" by looking at the rows — both are an empty array. The tier
- * is the only thing the browser does know, so it says the true thing for each
- * case instead of leaving a blank panel.
- */
-function ForceCurveNotice({ isInferno }: { isInferno: boolean }) {
-	if (isInferno) {
-		return (
-			<div className="rounded-lg border border-secondary bg-surface-2 p-4 text-sm text-muted-foreground">
-				Dense telemetry is not available for this set yet. Showing rep-summary
-				intelligence until the next sync completes.
-			</div>
-		);
-	}
-
-	return (
-		<div className="rounded-lg border border-secondary bg-surface-2 p-4 text-sm space-y-1">
-			<p className="font-medium text-foreground">
-				Force curves require Inferno
-			</p>
-			<p className="text-muted-foreground">
-				Your plan includes rep-by-rep replay. Upgrade to Inferno for per-sample
-				force and velocity curves.{" "}
-				<Link to="/pricing" className="text-primary underline">
-					See plans
-				</Link>
-			</p>
-		</div>
 	);
 }
 

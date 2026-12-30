@@ -64,7 +64,6 @@ interface SubscriptionData {
 	/** Refetch billing status. Use this for retry UI — never treat isError as FREE. */
 	refetch: () => Promise<unknown>;
 	isFlame: boolean;
-	isInferno: boolean;
 }
 
 async function fetchSubscription(userId: string) {
@@ -293,6 +292,5 @@ export function useSubscription(): SubscriptionData {
 		error: error instanceof Error ? error : null,
 		refetch,
 		isFlame: !billingUnavailable && (tier === "FLAME" || tier === "INFERNO"),
-		isInferno: !billingUnavailable && tier === "INFERNO",
 	};
 }
