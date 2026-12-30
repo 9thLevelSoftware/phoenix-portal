@@ -762,6 +762,27 @@ describe("RoutineBuilder", () => {
 		);
 	});
 
+	it("keeps warm-up sets and per-set Echo levels set on the phone", async () => {
+		const phoneOnly = {
+			warmup_sets: '[{"reps":5,"percentOfWorking":50}]',
+			per_set_echo_levels: '["HARD","HARDER"]',
+		};
+		mockStoredRoutine("ECHO", phoneOnly);
+		const user = userEvent.setup();
+		renderWithProviders(<RoutineBuilder />);
+
+		await user.click(
+			await screen.findByRole("button", { name: /save routine/i }),
+		);
+
+		expect(mockUpdateMutate).toHaveBeenCalledWith(
+			expect.objectContaining({
+				exercises: [expect.objectContaining(phoneOnly)],
+			}),
+			expect.any(Object),
+		);
+	});
+
 	it("reads legacy portal settings as the machine default and hex colours as names", async () => {
 		mockStoredRoutine("ECHO", {
 			eccentric_load: "light",

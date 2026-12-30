@@ -104,6 +104,9 @@ interface Exercise {
 	perSetWeights: unknown;
 	perSetRest: unknown;
 	perSetReps: unknown;
+	// Set on the phone; the builder has no controls for them, only keeps them.
+	perSetEchoLevels: unknown;
+	warmupSets: unknown;
 	isAmrap: boolean;
 	isBodyweight: boolean;
 	prPercentage: number | null;
@@ -287,6 +290,8 @@ export function RoutineBuilder() {
 					perSetWeights: ex.per_set_weights ?? null,
 					perSetRest: ex.per_set_rest ?? null,
 					perSetReps: ex.per_set_reps ?? null,
+					perSetEchoLevels: ex.per_set_echo_levels ?? null,
+					warmupSets: ex.warmup_sets ?? null,
 					isAmrap: ex.is_amrap ?? false,
 					isBodyweight: ex.is_bodyweight ?? false,
 					prPercentage: ex.pr_percentage ?? null,
@@ -470,6 +475,8 @@ export function RoutineBuilder() {
 			per_set_weights: ex.perSetWeights,
 			per_set_rest: ex.perSetRest,
 			per_set_reps: ex.perSetReps,
+			per_set_echo_levels: ex.perSetEchoLevels,
+			warmup_sets: ex.warmupSets,
 			is_amrap: ex.isAmrap,
 			is_bodyweight: ex.isBodyweight,
 			pr_percentage: ex.prPercentage,
@@ -817,6 +824,8 @@ export function RoutineBuilder() {
 								perSetWeights: null,
 								perSetRest: null,
 								perSetReps: null,
+								perSetEchoLevels: null,
+								warmupSets: null,
 								isAmrap: false,
 								isBodyweight: false,
 								prPercentage: null,
