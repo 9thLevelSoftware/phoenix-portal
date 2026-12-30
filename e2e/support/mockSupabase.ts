@@ -230,6 +230,19 @@ export async function installMockSupabase(
 					continue;
 				}
 
+				// Timestamps only. Ignoring these made a session its own "previous
+				// workout".
+				const range = value.match(/^(lt|gt)\.(\d{4}-\d{2}-\d{2}T.+)$/);
+				if (range) {
+					const [, operator, bound] = range;
+					const actual = Date.parse(String(row[key]));
+					const limit = Date.parse(bound);
+					if (!(operator === "lt" ? actual < limit : actual > limit)) {
+						return false;
+					}
+					continue;
+				}
+
 				if (value.startsWith("in.(")) {
 					if (!decodeFilterList(value).includes(String(row[key]))) {
 						return false;
