@@ -125,7 +125,7 @@ describe("useSubscription effective tier", () => {
 		expect(result.current.tier).toBe("INFERNO");
 		expect(result.current.rawTier).toBe("INFERNO");
 		expect(result.current.isEntitled).toBe(true);
-		expect(result.current.isInferno).toBe(true);
+		expect(result.current.isFlame).toBe(true);
 	});
 
 	it("downgrades active subscriptions to FREE when the period end is past", async () => {
@@ -291,7 +291,7 @@ describe("useSubscription effective tier", () => {
 
 		expect(result.current.tier).toBe("FREE");
 		expect(result.current.isEntitled).toBe(false);
-		expect(result.current.isInferno).toBe(false);
+		expect(result.current.isFlame).toBe(false);
 		expect(result.current.rawTier).toBe("INFERNO");
 	});
 
@@ -323,7 +323,6 @@ describe("useSubscription effective tier", () => {
 		expect(result.current.isError).toBe(true);
 		expect(result.current.isEntitled).toBe(false);
 		expect(result.current.isFlame).toBe(false);
-		expect(result.current.isInferno).toBe(false);
 		expect(result.current.tier).toBe("FREE");
 	});
 

@@ -274,7 +274,7 @@ SELECT is(
 );
 
 -- The two progress series read velocity_estimated_1rm_kg, which is not
--- client-readable (INFERNO gate, 20260925900000), so they run as DEFINER and
+-- client-readable (FLAME gate, 20261230210000), so they run as DEFINER and
 -- stay caller-scoped by auth.uid(). Same pin and grants otherwise.
 SELECT is(
     (

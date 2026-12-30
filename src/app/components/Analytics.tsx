@@ -1530,6 +1530,8 @@ export function Analytics() {
 							{activeTab === "overview" && (
 								<Suspense fallback={<AnalyticsTabSkeleton />}>
 									<MobileOverviewTab
+										userId={userId}
+										profileId={activeProfileId}
 										mobileVolumeData={mobileVolumeData}
 										trainingLoad={trainingLoad}
 										consistencyData={consistencyData}
@@ -1755,6 +1757,8 @@ export function Analytics() {
 								<TabsContent value="overview" className="space-y-6">
 									<Suspense fallback={<AnalyticsTabSkeleton />}>
 										<OverviewTab
+											userId={userId}
+											profileId={activeProfileId}
 											totalWorkouts={totalWorkouts}
 											externalCount={externalCount}
 											externalChartData={externalChartData}

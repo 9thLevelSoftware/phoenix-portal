@@ -1,8 +1,5 @@
 import { AlertTriangle, CheckCircle, Clock, Zap } from "lucide-react";
-import { Link } from "react-router";
-import { Button } from "@/app/components/ui/button";
 import { Card } from "@/app/components/ui/card";
-import { useSubscription } from "@/hooks/useSubscription";
 import type { Recommendation } from "@/lib/recommendations";
 import type { MuscleRecovery, SraStatus } from "@/lib/sra-recovery";
 
@@ -184,71 +181,37 @@ export function SraRecoveryMatrix({
 	recoveries,
 	recommendations = [],
 }: SraRecoveryMatrixProps) {
-	const { isInferno } = useSubscription();
-
 	const sraRecos = recommendations.filter((r) =>
 		SRA_SIGNAL_TYPES.has(r.signal),
 	);
 
 	return (
-		<div className="relative">
-			{/* Always render the full component (powers blurred preview) */}
-			<Card className="p-6 bg-surface-2 border-secondary">
-				<h3 className="text-xl text-foreground mb-5">SRA Recovery Matrix</h3>
+		<Card className="p-6 bg-surface-2 border-secondary">
+			<h3 className="text-xl text-foreground mb-5">SRA Recovery Matrix</h3>
 
-				{recoveries.length === 0 ? (
-					<div className="py-10 text-center text-muted-foreground text-sm">
-						No recovery data — train to see your muscle readiness
+			{recoveries.length === 0 ? (
+				<div className="py-10 text-center text-muted-foreground text-sm">
+					No recovery data — train to see your muscle readiness
+				</div>
+			) : (
+				<>
+					{/* 2-column grid of muscle group cards */}
+					<div className="grid grid-cols-2 gap-3" data-testid="sra-grid">
+						{recoveries.map((recovery) => (
+							<MuscleGroupCard key={recovery.muscleGroup} recovery={recovery} />
+						))}
 					</div>
-				) : (
-					<>
-						{/* 2-column grid of muscle group cards */}
-						<div className="grid grid-cols-2 gap-3" data-testid="sra-grid">
-							{recoveries.map((recovery) => (
-								<MuscleGroupCard
-									key={recovery.muscleGroup}
-									recovery={recovery}
-								/>
+
+					{/* Inline SRA recommendation callouts */}
+					{sraRecos.length > 0 && (
+						<div className="mt-5 space-y-2" data-testid="sra-recommendations">
+							{sraRecos.map((reco) => (
+								<SraRecommendationCallout key={reco.id} recommendation={reco} />
 							))}
 						</div>
-
-						{/* Inline SRA recommendation callouts */}
-						{sraRecos.length > 0 && (
-							<div className="mt-5 space-y-2" data-testid="sra-recommendations">
-								{sraRecos.map((reco) => (
-									<SraRecommendationCallout
-										key={reco.id}
-										recommendation={reco}
-									/>
-								))}
-							</div>
-						)}
-					</>
-				)}
-			</Card>
-
-			{/* INFERNO gate overlay — only shown when not INFERNO */}
-			{!isInferno && (
-				// biome-ignore lint/a11y/useSemanticElements: overlay gate needs role="region" for accessibility context
-				<div
-					className="absolute inset-0 backdrop-blur-[8px] bg-surface-2/60 flex items-center justify-center rounded-lg z-10"
-					role="region"
-					aria-label="Premium feature preview"
-				>
-					<div className="text-center max-w-sm p-6">
-						<h3 className="text-foreground text-lg mb-2">
-							Unlock Training Intelligence
-						</h3>
-						<p className="text-muted-foreground text-sm mb-4">
-							SRA Recovery tracking tells you exactly when each muscle group is
-							ready to train again.
-						</p>
-						<Button asChild>
-							<Link to="/pricing">Upgrade to Inferno</Link>
-						</Button>
-					</div>
-				</div>
+					)}
+				</>
 			)}
-		</div>
+		</Card>
 	);
 }

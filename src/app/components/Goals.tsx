@@ -299,7 +299,7 @@ function ExerciseNameCombobox({
 export function Goals() {
 	const { user } = useAuth();
 	const unit = usePreferredWeightUnit();
-	const { isEntitled, isInferno } = useSubscription();
+	const { isEntitled, isFlame } = useSubscription();
 	const { activeProfileId } = useProfileFilterStore();
 	const {
 		data: goals,
@@ -324,9 +324,9 @@ export function Goals() {
 	const completedGoals = goals?.filter((g) => g.status === "completed") ?? [];
 	const archivedGoals = goals?.filter((g) => g.status === "archived") ?? [];
 
-	// M24: INFERNO = unlimited goals, paid (EMBER/FLAME) = 3. There is no free
+	// M24: FLAME = unlimited goals, EMBER = 3. There is no free
 	// tier, so users without a subscription get 0 (and are gated out below).
-	const maxGoals = isInferno ? Infinity : isEntitled ? 3 : 0;
+	const maxGoals = isFlame ? Infinity : isEntitled ? 3 : 0;
 	const atLimit = activeGoals.length >= maxGoals;
 
 	// M26: Derive distinct exercise names from personal records for autocomplete
@@ -724,7 +724,7 @@ export function Goals() {
 					className="mt-6 text-center"
 				>
 					<p className="text-xs text-muted-foreground">
-						{isInferno
+						{isFlame
 							? `${activeGoals.length} active goal${activeGoals.length !== 1 ? "s" : ""} (unlimited)`
 							: `${activeGoals.length}/${maxGoals} active goal${maxGoals > 1 ? "s" : ""}`}
 						{!isEntitled && " (upgrade for more)"}

@@ -1,11 +1,12 @@
 import type { SubscriptionTier } from "@/lib/subscription-entitlement";
 
-type PaidTier = Exclude<SubscriptionTier, "FREE">;
+/** Plans on sale. INFERNO is retired and ranks above FLAME, so it passes. */
+type PaidTier = Exclude<SubscriptionTier, "FREE" | "INFERNO">;
 
 /**
  * Minimum subscription tier per portal feature. `src/app/routes/index.tsx`
  * reads every route gate from this map, the session-replay gate
- * (`session-replay/SessionReplay.tsx`) and the INFERNO biomechanics gates
+ * (`session-replay/SessionReplay.tsx`) and the biomechanics gates
  * inside Analytics (`analytics/PerformanceTab.tsx`,
  * `analytics/MobilePerformanceTab.tsx`) read from it, and
  * `src/lib/__tests__/pricing-tier-matrix.test.ts` checks they all agree.
@@ -22,16 +23,14 @@ type PaidTier = Exclude<SubscriptionTier, "FREE">;
  *     Edge Function and again in SQL when deliveries are claimed; it has no
  *     route of its own (Profile > Settings), and pausing or deleting an
  *     endpoint is deliberately allowed below FLAME.
- *   - INFERNO: the force-curve and biomechanics DATA — rep_telemetry (and the
- *     telemetry_points view), vbt_assessments, session_phase_statistics and
- *     exercise_signatures — is SELECT-gated in RLS
- *     (20260920003800_inferno_read_policies.sql), so a FLAME user reads zero
- *     rows rather than being stopped at a screen. The GDPR export is
- *     unaffected (export-user-data reads with the service role).
+ *     The force-curve and biomechanics DATA is FLAME too: rep_telemetry (and
+ *     the telemetry_points view), vbt_assessments, session_phase_statistics
+ *     and exercise_signatures are SELECT-gated in RLS
+ *     (20261230210000_two_plans_flame_unlocks_biomechanics.sql). The GDPR
+ *     export is unaffected (export-user-data reads with the service role).
+ *     Unlimited active goals are FLAME (check_goal_limit); EMBER has 3.
  *   - Analytics, compare and session replay itself stay browser-gated: they
- *     are computed from data the user can already read. Session replay
- *     without force curves is FLAME and degrades to rep-by-rep playback from
- *     rep_summaries, with an explicit "Force curves require Inferno" notice.
+ *     are computed from data the user can already read.
  */
 export const FEATURE_MIN_TIER = {
 	dashboard: "EMBER",
@@ -48,7 +47,7 @@ export const FEATURE_MIN_TIER = {
 	integrations: "FLAME",
 	dataSharing: "FLAME",
 	sessionReplay: "FLAME",
-	biomechanics: "INFERNO",
+	biomechanics: "FLAME",
 } as const satisfies Record<string, PaidTier>;
 
 export type GatedFeature = keyof typeof FEATURE_MIN_TIER;

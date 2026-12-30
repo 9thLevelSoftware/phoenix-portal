@@ -17,7 +17,7 @@
 --                  binds the caller to auth.uid() and takes no user id),
 --                  exercise_progress_series, exercise_progress_series_many
 --                  (20260925900000; caller-scoped by auth.uid(), DEFINER only
---                  to read the INFERNO-gated VBT 1RM column)
+--                  to read the FLAME-gated VBT 1RM column)
 --   anon:          none. Every policy that calls a tier helper is
 --                  INSERT/UPDATE/DELETE with an auth.uid() ownership
 --                  conjunct; asserted below. (The migration and the prod

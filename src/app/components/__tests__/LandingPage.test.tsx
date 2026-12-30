@@ -129,11 +129,11 @@ describe("LandingPage", () => {
 
 	it("renders feature cards with correct tier badges", async () => {
 		await renderLandingPage();
-		const badges = screen.getAllByText(/^(EMBER|FLAME|INFERNO)$/);
+		const badges = screen.getAllByText(/^(EMBER|FLAME)$/);
 		expect(badges.length).toBeGreaterThanOrEqual(6);
 		expect(screen.getAllByText("EMBER")).toHaveLength(2);
-		expect(screen.getAllByText("FLAME")).toHaveLength(3);
-		expect(screen.getAllByText("INFERNO")).toHaveLength(1);
+		expect(screen.getAllByText("FLAME")).toHaveLength(4);
+		expect(screen.queryByText(/inferno/i)).not.toBeInTheDocument();
 		expect(screen.getByText("Session Replay")).toBeInTheDocument();
 		expect(screen.getByText("Records, Goals & Recovery")).toBeInTheDocument();
 	});

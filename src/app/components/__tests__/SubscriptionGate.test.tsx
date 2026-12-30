@@ -56,7 +56,6 @@ function setupSubscription(overrides: {
 		refetch: overrides.refetch ?? vi.fn(),
 		isEntitled: (overrides.tier ?? "FREE") !== "FREE",
 		isFlame: overrides.tier === "FLAME" || overrides.tier === "INFERNO",
-		isInferno: overrides.tier === "INFERNO",
 	});
 }
 
@@ -126,25 +125,25 @@ describe("SubscriptionGate", () => {
 	it("shows UpgradePrompt when user tier is below required tier", () => {
 		setupSubscription({ tier: "EMBER" });
 		renderWithProviders(
-			<SubscriptionGate requiredTier="INFERNO" featureName="Session Replay">
-				<p>Inferno content</p>
+			<SubscriptionGate requiredTier="FLAME" featureName="Session Replay">
+				<p>Flame-only content</p>
 			</SubscriptionGate>,
 		);
-		expect(screen.queryByText("Inferno content")).not.toBeInTheDocument();
+		expect(screen.queryByText("Flame-only content")).not.toBeInTheDocument();
 		expect(screen.getByTestId("upgrade-prompt")).toBeInTheDocument();
-		expect(screen.getByTestId("required-tier")).toHaveTextContent("INFERNO");
+		expect(screen.getByTestId("required-tier")).toHaveTextContent("FLAME");
 		expect(screen.getByTestId("feature-name")).toHaveTextContent(
 			"Session Replay",
 		);
 	});
 
 	// ---------------------------------------------------------------
-	// Access denied: FREE user, INFERNO required
+	// Access denied: FREE user, FLAME required
 	// ---------------------------------------------------------------
-	it("blocks FREE users from INFERNO-gated content", () => {
+	it("blocks FREE users from FLAME-gated content", () => {
 		setupSubscription({ tier: "FREE" });
 		renderWithProviders(
-			<SubscriptionGate requiredTier="INFERNO">
+			<SubscriptionGate requiredTier="FLAME">
 				<p>Premium stuff</p>
 			</SubscriptionGate>,
 		);

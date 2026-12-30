@@ -7,9 +7,8 @@ import ProgressTab from "./ProgressTab";
 import { buildPhaseMetricSummary } from "./phaseStatisticsTransforms";
 
 /**
- * PR 38 acceptance: `session_phase_statistics` is INFERNO-gated in RLS
- * (20260920003800_inferno_read_policies.sql), so a FLAME user's
- * `phaseStatisticsTrendOptions` query succeeds and returns **zero rows** —
+ * A user whose workouts carry no `session_phase_statistics` gets a
+ * `phaseStatisticsTrendOptions` query that succeeds with **zero rows** —
  * there is no error to render. The phase panels must show their empty state
  * for that, not a failure and not a zeroed-out grid of fake metrics.
  */
@@ -22,7 +21,7 @@ const emptyProgressionModel: ProgressionWorkbenchModel = {
 	emptyReason: "No progression data yet",
 };
 
-describe("phase panels with zero phase-statistics rows (FLAME, INFERNO-gated)", () => {
+describe("phase panels with zero phase-statistics rows", () => {
 	it("buildPhaseMetricSummary reports no rows rather than throwing", () => {
 		expect(emptySummary.rowCount).toBe(0);
 	});

@@ -38,11 +38,8 @@ vi.mock("react-router", async () => {
 
 // --- Supabase mock ---
 // Table-aware, so a test can serve a real session with rep summaries and
-// ZERO telemetry rows. That is exactly what a FLAME user gets once
-// rep_telemetry / telemetry_points are INFERNO-gated in RLS
-// (20260920003800_inferno_read_policies.sql): the rows are filtered away
-// server-side and PostgREST reports success with an empty array, not an
-// error. Defaults keep the pre-existing "session not found" behaviour.
+// ZERO telemetry rows, which PostgREST reports as success with an empty
+// array. Defaults keep the pre-existing "session not found" behaviour.
 const mockDb = vi.hoisted(() => ({
 	session: null as unknown,
 	rows: {} as Record<string, unknown[]>,
@@ -209,7 +206,6 @@ function setupSubscription(tier: string) {
 		isLoading: false,
 		isEntitled: tier !== "FREE",
 		isFlame: tier === "FLAME" || tier === "INFERNO",
-		isInferno: tier === "INFERNO",
 	});
 }
 
@@ -307,11 +303,10 @@ describe("SessionReplay", () => {
 	});
 
 	// ---------------------------------------------------------------
-	// PR 38: force curves are INFERNO and the data is gated in RLS, so a
-	// FLAME user's telemetry query comes back empty. Replay must keep
-	// working rep-by-rep and say why the curves are missing.
+	// Force curves are part of FLAME, but a set can lack them (synced from
+	// an older app). Replay must keep working rep-by-rep and say why.
 	// ---------------------------------------------------------------
-	it("gives a FLAME user rep-by-rep replay and an explicit Inferno notice when telemetry comes back empty", async () => {
+	it("falls back to rep-by-rep replay and says why when a set has no force curve", async () => {
 		setupSubscription("FLAME");
 		mockDb.session = SESSION_WITH_ONE_SET;
 		mockDb.rows.telemetry_points = [];
@@ -320,14 +315,11 @@ describe("SessionReplay", () => {
 		renderWithProviders(<SessionReplay />);
 
 		expect(
-			await screen.findByText("Force curves require Inferno"),
+			await screen.findByText(/this set has no force curve/i),
 		).toBeInTheDocument();
-		expect(screen.getByRole("link", { name: /see plans/i })).toHaveAttribute(
-			"href",
-			"/pricing",
-		);
+		expect(screen.queryByText(/upgrade/i)).not.toBeInTheDocument();
 
-		// Rep-by-rep replay — what FLAME actually pays for — is still there.
+		// Rep-by-rep replay is still there.
 		expect(screen.getByText("Set 1 of 1")).toBeInTheDocument();
 		expect(screen.getByText("Barbell Squat - Set 1")).toBeInTheDocument();
 
@@ -344,8 +336,8 @@ describe("SessionReplay", () => {
 		).not.toBeInTheDocument();
 	});
 
-	it("shows the force curves to an INFERNO user and drops the notice", async () => {
-		setupSubscription("INFERNO");
+	it("shows the force curves to a FLAME user", async () => {
+		setupSubscription("FLAME");
 		mockDb.session = SESSION_WITH_ONE_SET;
 		mockDb.rows.telemetry_points = TELEMETRY_POINTS;
 		mockDb.rows.rep_summaries = REP_SUMMARIES;
@@ -355,25 +347,8 @@ describe("SessionReplay", () => {
 		expect(await screen.findByTestId("replay-canvas")).toBeInTheDocument();
 		expect(screen.getByRole("tab", { name: /velocity/i })).toBeInTheDocument();
 		expect(
-			screen.queryByText("Force curves require Inferno"),
+			screen.queryByText(/this set has no force curve/i),
 		).not.toBeInTheDocument();
-	});
-
-	it("tells an INFERNO user the set has not synced rather than blaming their plan", async () => {
-		setupSubscription("INFERNO");
-		mockDb.session = SESSION_WITH_ONE_SET;
-		mockDb.rows.telemetry_points = [];
-		mockDb.rows.rep_summaries = REP_SUMMARIES;
-
-		renderWithProviders(<SessionReplay />);
-
-		expect(
-			await screen.findByText(/dense telemetry is not available for this set/i),
-		).toBeInTheDocument();
-		expect(
-			screen.queryByText("Force curves require Inferno"),
-		).not.toBeInTheDocument();
-		expect(screen.getByText("Set 1 of 1")).toBeInTheDocument();
 	});
 
 	it("shows an empty state when the loaded session has no sets", async () => {

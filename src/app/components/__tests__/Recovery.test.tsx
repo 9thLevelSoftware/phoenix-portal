@@ -46,7 +46,6 @@ vi.mock("@/hooks/useSubscription", () => ({
 	useSubscription: () => ({
 		isEntitled: true,
 		isFlame: false,
-		isInferno: false,
 		tier: "EMBER",
 		isError: false,
 		isLoading: false,

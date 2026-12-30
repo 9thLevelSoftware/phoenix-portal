@@ -313,7 +313,7 @@ INSERT INTO drift_allow_list (ident, expected_on_clean_apply) VALUES
     ('delete_training_cycle_lww(uuid, timestamp with time zone)', true),
     ('delete_workout_with_tombstone(uuid, uuid, uuid, text, text, timestamp with time zone)', true),
     ('verify_profile_recovery_source(text, uuid[], uuid[], uuid[], uuid[], uuid[], uuid[], uuid[], uuid[])', true),
-    -- 20260925900000: caller-scoped DEFINER progress reads (INFERNO VBT gate).
+    -- 20260925900000: caller-scoped DEFINER progress reads (FLAME VBT gate).
     ('exercise_progress_series(text, text, integer)', true),
     ('exercise_progress_series_many(text[], text, integer)', true);
 UPDATE drift_allow_list SET service_role_required = false

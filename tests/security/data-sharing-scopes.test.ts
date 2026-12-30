@@ -317,8 +317,7 @@ describe("data sharing scope registry", () => {
 		}
 	});
 
-	it("never shares a table whose reads are INFERNO-gated or that holds raw telemetry", () => {
-		// FP-2: a FLAME endpoint must not carry what its owner cannot read.
+	it("never shares raw telemetry or the derived biomechanics tables", () => {
 		const shared = DATA_SHARING_ENTITIES.flatMap((entry) => [
 			entry.table,
 			...entry.children.map((child) => child.table),

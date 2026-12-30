@@ -1,5 +1,5 @@
 // SRA Recovery — Stimulus-Recovery-Adaptation per muscle group
-// Used by the Body tab's SRA Recovery Matrix (INFERNO tier feature).
+// Used by the Body tab's SRA Recovery Matrix (FLAME tier feature).
 // Pure computation: no React deps, no DB access.
 
 // --- Types ---

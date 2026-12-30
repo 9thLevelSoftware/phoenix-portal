@@ -23,7 +23,6 @@ const mockSubscription = vi.hoisted(() => ({
 		isError: false,
 		refetch: vi.fn(),
 		isFlame: false,
-		isInferno: false,
 	},
 }));
 
@@ -91,17 +90,6 @@ const mockPricing = vi.hoisted(() => ({
 			paddleAnnualPriceId: "pri_flame_annual",
 			features: ["Everything in Ember"],
 		},
-		{
-			name: "Inferno",
-			tier: "INFERNO",
-			monthlyPrice: "$25",
-			annualPrice: "$249",
-			annualMonthly: "$20.75",
-			paddleMonthlyPriceId: "pri_inferno_monthly",
-			paddleAnnualPriceId: "pri_inferno_annual",
-			features: ["Everything in Flame"],
-			comingSoon: false,
-		},
 	],
 }));
 vi.mock("@/lib/pricing", () => mockPricing);
@@ -129,7 +117,6 @@ function setSubscription(overrides: Partial<typeof mockSubscription.current>) {
 		isError: false,
 		refetch: vi.fn(),
 		isFlame: false,
-		isInferno: false,
 		...overrides,
 	};
 }
@@ -141,9 +128,8 @@ describe("PricingPlans billing actions", () => {
 		mockOpenCheckout.mockResolvedValue(undefined);
 		mockOpenUpdatePaymentMethodCheckout.mockResolvedValue(undefined);
 		setSubscription({});
-		mockPricing.TIER_PRICING[2].paddleMonthlyPriceId = "pri_inferno_monthly";
-		mockPricing.TIER_PRICING[2].paddleAnnualPriceId = "pri_inferno_annual";
-		mockPricing.TIER_PRICING[2].comingSoon = false;
+		mockPricing.TIER_PRICING[1].paddleMonthlyPriceId = "pri_flame_monthly";
+		mockPricing.TIER_PRICING[1].paddleAnnualPriceId = "pri_flame_annual";
 	});
 
 	it("refreshes an expired scheduled cancellation instead of selling a second subscription", async () => {
@@ -167,14 +153,14 @@ describe("PricingPlans billing actions", () => {
 		// While the refresh is in flight the CTA is a disabled spinner...
 		expect(
 			screen.getAllByRole("button", { name: /refreshing your plan/i }).length,
-		).toBe(3);
+		).toBe(2);
 		await waitFor(() => {
 			expect(mockInvoke).toHaveBeenCalledWith("paddle-refresh-subscription");
 		});
 		// ...and once it settles without repairing the row, a Retry, never a
 		// Subscribe: the user still has a live Paddle subscription.
 		await waitFor(() => {
-			expect(screen.getAllByRole("button", { name: /retry/i }).length).toBe(3);
+			expect(screen.getAllByRole("button", { name: /retry/i }).length).toBe(2);
 		});
 		expect(
 			screen.queryByRole("button", { name: /subscribe/i }),
@@ -515,7 +501,7 @@ describe("PricingPlans billing actions", () => {
 		const subscribeButtons = screen.getAllByRole("button", {
 			name: /subscribe/i,
 		});
-		expect(subscribeButtons).toHaveLength(3);
+		expect(subscribeButtons).toHaveLength(2);
 		await user.click(subscribeButtons[1]);
 
 		await waitFor(() => {
@@ -683,7 +669,7 @@ describe("PricingPlans billing actions", () => {
 			// Only the other tiers remain purchasable.
 			expect(
 				screen.getAllByRole("button", { name: /^subscribe$/i }),
-			).toHaveLength(2);
+			).toHaveLength(1);
 		});
 
 		it("polls the subscription while pending so a missed realtime event still clears the banner", async () => {
@@ -759,29 +745,24 @@ describe("PricingPlans billing actions", () => {
 		});
 	});
 
-	it("offers Inferno checkout when price IDs are configured", () => {
+	it("sells exactly two plans", () => {
 		renderWithProviders(<PricingPlans />);
 
 		expect(screen.getAllByRole("button", { name: /subscribe/i })).toHaveLength(
-			3,
+			2,
 		);
-		expect(
-			screen.queryByRole("button", { name: /coming soon/i }),
-		).not.toBeInTheDocument();
+		expect(screen.queryByText(/inferno/i)).not.toBeInTheDocument();
 	});
 
-	it("shows Unavailable for Inferno when price IDs are empty", () => {
-		mockPricing.TIER_PRICING[2].paddleMonthlyPriceId = "";
-		mockPricing.TIER_PRICING[2].paddleAnnualPriceId = "";
+	it("shows Unavailable for a plan whose price IDs are empty", () => {
+		mockPricing.TIER_PRICING[1].paddleMonthlyPriceId = "";
+		mockPricing.TIER_PRICING[1].paddleAnnualPriceId = "";
 
 		renderWithProviders(<PricingPlans />);
 
 		expect(screen.getByRole("button", { name: /unavailable/i })).toBeDisabled();
-		expect(
-			screen.queryByRole("button", { name: /coming soon/i }),
-		).not.toBeInTheDocument();
 		expect(screen.getAllByRole("button", { name: /subscribe/i })).toHaveLength(
-			2,
+			1,
 		);
 	});
 

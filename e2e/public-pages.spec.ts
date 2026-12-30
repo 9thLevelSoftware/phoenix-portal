@@ -55,7 +55,7 @@ test.describe("Public pages - render and content", () => {
 			await pricingHeading.scrollIntoViewIfNeeded();
 			await expect(pricingHeading).toBeVisible();
 
-			// Three tier names from TIER_PRICING (Ember, Flame, Inferno — no Free card)
+			// Two plans from TIER_PRICING (Ember, Flame — no Free card)
 			await expect(
 				page.getByRole("heading", { name: "Ember", exact: true }),
 			).toBeVisible();
@@ -64,12 +64,11 @@ test.describe("Public pages - render and content", () => {
 			).toBeVisible();
 			await expect(
 				page.getByRole("heading", { name: "Inferno", exact: true }),
-			).toBeVisible();
+			).toHaveCount(0);
 
 			// Price amounts
 			await expect(page.getByText("$5").first()).toBeVisible();
 			await expect(page.getByText("$15").first()).toBeVisible();
-			await expect(page.getByText("$25").first()).toBeVisible();
 		});
 
 		test("auth dialog opens when Sign up or sign in is clicked", async ({

@@ -7,13 +7,14 @@ import { queryKeys } from "./keys";
  * Exercises per page for the body-intelligence window.
  *
  * Below PostgREST `max_rows` (1,000) so a short page is the end of the
- * window. The only caller asks for 7 days.
+ * window. Callers ask for 7 days (Body tab) and 90 (Training patterns).
  */
 export const BODY_INTELLIGENCE_PAGE_SIZE = 500;
 
 /**
  * Fetches exercises with set details for sessions in the last N days.
- * Used by: Volume Landmarks, SRA Recovery, Exercise Deep-Dive.
+ * Used by: Volume Landmarks, SRA Recovery, Exercise Deep-Dive, Training
+ * Patterns.
  */
 export function bodyIntelligenceOptions(
 	userId: string,
@@ -35,7 +36,7 @@ export function bodyIntelligenceOptions(
 				let query = supabase
 					.from("exercises")
 					.select(
-						"id, exercise_id, name, muscle_group, session_id, sets(id, actual_reps, weight_kg), workout_sessions!inner(id, started_at, user_id)",
+						"id, exercise_id, name, muscle_group, session_id, sets(id, actual_reps, weight_kg, workout_mode), workout_sessions!inner(id, started_at, user_id)",
 					)
 					.eq("workout_sessions.user_id", userId)
 					.gte("workout_sessions.started_at", since.toISOString());

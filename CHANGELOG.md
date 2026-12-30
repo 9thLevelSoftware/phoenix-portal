@@ -3,6 +3,7 @@
 ### Added
 
 - Workout review on session detail (Flame): each exercise of a routine workout beside the previous time, with a suggested weight that can be written into the routine and reaches the phone on its next sync.
+- Training Patterns on the Analytics overview: push/pull/legs balance, training-mode split, best time of day, and exercises that dropped out of the routine.
 - Light theme alongside the default dark one: `ThemeProvider` (dark / light / system), a theme toggle in the desktop sidebar and the mobile More drawer, and `public/theme-boot.js` to apply the stored theme before first paint.
 - Design tokens: typography scale, spacing scale, soft-state backgrounds, `text-on-*` foregrounds, chart colours 1–8, podium colours, and per-theme elevation and scrollbar colours.
 - Card variants (default/elevated/inset/stat) with padding presets.
@@ -13,6 +14,7 @@
 
 ### Changed
 
+- Two plans instead of three: force curves, biomechanics, muscle recovery, training recommendations and unlimited goals are now part of Flame, and Inferno is no longer sold.
 - Colours come from theme tokens instead of inline hex and Tailwind palette classes. Brand marks, mobile-synced profile colours, fixed danger buttons and print styles are the documented exceptions.
 - Desktop sidebar groups Train (collapsible) / Explore / Account, shows name, tier and streak, and marks exactly one link `aria-current`. The mobile bar is Dashboard, Workouts, Routines, Analytics and More; the drawer holds every other page.
 - Profile opens the tab named in `?tab=` (the sidebar's Settings link).
