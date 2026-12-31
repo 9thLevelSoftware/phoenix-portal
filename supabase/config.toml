@@ -38,6 +38,18 @@ verify_jwt = false
 [functions.complete-oauth]
 verify_jwt = true
 
+[functions.mcp]
+# Auth: none at the gateway. Claude's credentials are opaque connector tokens, not
+# Supabase JWTs. POST /mcp checks the bearer token by hash in mcp_tokens before the
+# MCP server sees a request, and /mcp/token authenticates by one-time code (PKCE)
+# or rotating refresh token. The connector is switched off by MCP_CONNECTOR_ACCESS
+# (flags.ts). verify_jwt must stay false.
+verify_jwt = false
+
+[functions.mcp-grants]
+# Auth: the user's Portal session. The handler re-checks the JWT with auth.getUser.
+verify_jwt = true
+
 [functions.delete-account]
 # Auth: two modes, both checked in the handler. The hourly pg_cron job
 # (`delete-due-accounts`, via private.invoke_edge_function) POSTs
