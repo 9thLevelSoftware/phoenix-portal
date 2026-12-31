@@ -176,6 +176,8 @@ $$;
 
 -- Code exchange. A second use of a code revokes its grant. Wrong client,
 -- redirect or PKCE, or an expired code, returns 'invalid' and issues nothing.
+-- IS DISTINCT FROM, never <>: with <> a NULL argument makes the whole check
+-- NULL, which IF treats as false, so a missing PKCE proof would be accepted.
 CREATE OR REPLACE FUNCTION public.exchange_mcp_code(
   p_code_hash text,
   p_client_id text,
@@ -208,8 +210,9 @@ BEGIN
   UPDATE public.mcp_tokens SET used_at = now() WHERE token_hash = p_code_hash;
 
   IF g.revoked_at IS NOT NULL OR t.expires_at <= now()
-     OR g.client_id <> p_client_id OR t.redirect_uri <> p_redirect_uri
-     OR t.code_challenge <> p_challenge THEN
+     OR g.client_id IS DISTINCT FROM p_client_id
+     OR t.redirect_uri IS DISTINCT FROM p_redirect_uri
+     OR t.code_challenge IS DISTINCT FROM p_challenge THEN
     RETURN 'invalid';
   END IF;
 
@@ -246,7 +249,8 @@ BEGIN
 
   SELECT * INTO g FROM public.mcp_grants WHERE id = t.grant_id FOR UPDATE;
 
-  IF g.revoked_at IS NOT NULL OR g.client_id <> p_client_id OR t.expires_at <= now() THEN
+  IF g.revoked_at IS NOT NULL OR g.client_id IS DISTINCT FROM p_client_id
+     OR t.expires_at <= now() THEN
     RETURN 'invalid';
   END IF;
 

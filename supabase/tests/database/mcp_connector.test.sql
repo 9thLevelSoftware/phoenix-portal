@@ -358,7 +358,53 @@ BEGIN
 END
 $$;
 
+-- A missing (NULL) argument must fail closed. With `<>` the comparison is NULL,
+-- IF treats that as false, and tokens are issued without the PKCE proof.
+DO $$
+DECLARE
+    f uuid := 'e1e1e1e1-0000-4000-8000-00000000000f';
+    s text;
+    i int;
+BEGIN
+    FOR i IN 1..3 LOOP
+        PERFORM pg_temp.new_grant(f, null, 'null' || i);
+        s := public.exchange_mcp_code(
+            pg_temp.h('null' || i),
+            CASE i WHEN 1 THEN NULL ELSE 'claude' END,
+            CASE i WHEN 2 THEN NULL ELSE 'https://cb' END,
+            CASE i WHEN 3 THEN NULL ELSE 'chal' END,
+            pg_temp.h('null-a' || i), pg_temp.h('null-r' || i));
+        INSERT INTO r(name, pass) VALUES (
+            (ARRAY['missing client', 'missing redirect', 'missing PKCE challenge'])[i] || ' refused, no tokens',
+            s = 'invalid' AND NOT EXISTS (SELECT 1 FROM public.mcp_tokens
+                WHERE token_hash IN (pg_temp.h('null-a' || i), pg_temp.h('null-r' || i))));
+    END LOOP;
+
+    PERFORM pg_temp.new_grant(f, null, 'null4');
+    PERFORM public.exchange_mcp_code(pg_temp.h('null4'), 'claude', 'https://cb', 'chal',
+        pg_temp.h('null-a4'), pg_temp.h('null-r4'));
+    s := public.refresh_mcp_token(pg_temp.h('null-r4'), NULL, pg_temp.h('null-a5'), pg_temp.h('null-r5'));
+    INSERT INTO r(name, pass) SELECT 'refresh with a missing client refused, token not used up',
+        s = 'invalid'
+        AND (SELECT used_at IS NULL FROM public.mcp_tokens WHERE token_hash = pg_temp.h('null-r4'))
+        AND NOT EXISTS (SELECT 1 FROM public.mcp_tokens WHERE token_hash = pg_temp.h('null-r5'));
+END
+$$;
+
 SELECT ok(coalesce(pass, false), name) FROM r WHERE n > 17 ORDER BY n;
+
+-- The daily job. The clean apply has no pg_cron (prod does); install it for this
+-- transaction, as scheduler.test.sql does, so the assertion always runs.
+SELECT diag('database:mcp-cleanup-cron-job');
+CREATE EXTENSION IF NOT EXISTS pg_cron;
+SELECT private.schedule_mcp_jobs();
+SELECT private.schedule_mcp_jobs();
+SELECT results_eq(
+    $$ SELECT jobname::text, schedule::text, command::text FROM cron.job
+        WHERE jobname = 'mcp-connector-cleanup' $$,
+    $$ VALUES ('mcp-connector-cleanup'::text, '23 3 * * *'::text,
+               'SELECT private.cleanup_mcp_connector()'::text) $$,
+    'the cleanup job is scheduled exactly once, also after a re-run');
 
 SELECT * FROM finish();
 ROLLBACK;
