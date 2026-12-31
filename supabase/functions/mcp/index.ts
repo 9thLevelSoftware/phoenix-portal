@@ -28,7 +28,7 @@ import { requireSubscription } from '../_shared/requireSubscription.ts';
  * decided by MCP_CONNECTOR_ACCESS and MCP_CONNECTOR_RELEASED (see flags.ts).
  *
  * Routes (verify_jwt = false; the bearer token or the code is the credential):
- *   POST /mcp                      MCP messages (Streamable HTTP, JSON responses)
+ *   POST /mcp                      MCP messages (Streamable HTTP; one JSON or SSE response)
  *   GET  /mcp/oauth-protected-resource   resource metadata
  *   POST /mcp/token                authorization_code and refresh_token grants
  *   GET  /mcp                      405

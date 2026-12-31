@@ -189,6 +189,14 @@ function rpcRequest(url: string, accessToken: string, method: string, params: un
   });
 }
 
+/** The MCP package answers with plain JSON or, for older protocol versions, one SSE message. */
+function rpcResult(text: string) {
+  const data = text.split("\n").find((line) => line.startsWith("data: {"));
+  const message = JSON.parse(data ? data.slice("data: ".length) : text);
+  assert(message.result, text);
+  return message.result;
+}
+
 async function callTool(
   fixture: Fixture,
   accessToken: string,
@@ -202,8 +210,7 @@ async function callTool(
   );
   const text = await response.text();
   assertEquals(response.status, 200, text);
-  const result = JSON.parse(text).result;
-  assert(result, text);
+  const result = rpcResult(text);
   const content = result.content[0].text as string;
   return { isError: result.isError === true, text: content, data: result.isError ? null : JSON.parse(content) };
 }
@@ -450,15 +457,17 @@ Deno.test({
         const response = await fetch(request);
         const text = await response.text();
         assertEquals(response.status, 200, text);
-        assertEquals(JSON.parse(text).result.protocolVersion, version);
+        assertEquals(rpcResult(text).protocolVersion, version);
       }
-      const listed = await (await fetch(rpcRequest(endpoint, access, "tools/list", {}))).json();
-      assertEquals(listed.result.tools.map((tool: { name: string }) => tool.name).sort(), [
+      const listed = rpcResult(await (await fetch(rpcRequest(endpoint, access, "tools/list", {}))).text());
+      assertEquals(listed.tools.map((tool: { name: string }) => tool.name).sort(), [
         "get_workouts", "list_custom_exercises", "list_personal_records", "list_profiles", "list_routines", "list_workouts",
       ]);
-      assert(listed.result.tools.every((tool: { annotations: { readOnlyHint: boolean } }) => tool.annotations.readOnlyHint));
-      const call = await (await fetch(rpcRequest(endpoint, access, "tools/call", { name: "list_workouts", arguments: {} }))).json();
-      assertEquals(call.result.isError, true, "switched off: no data");
+      assert(listed.tools.every((tool: { annotations: { readOnlyHint: boolean } }) => tool.annotations.readOnlyHint));
+      const call = rpcResult(
+        await (await fetch(rpcRequest(endpoint, access, "tools/call", { name: "list_workouts", arguments: {} }))).text(),
+      );
+      assertEquals(call.isError, true, "switched off: no data");
 
       const headers = { authorization: `Bearer ${access}`, apikey: anonKey, "content-type": "application/json" };
       const targets: [string, RequestInit][] = [
