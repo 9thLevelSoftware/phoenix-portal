@@ -74,10 +74,10 @@ async function withFixture(run: (fixture: Fixture) => Promise<void>): Promise<vo
     await must("sessions", admin.from("workout_sessions").insert([
       { id: sessions.p1, user_id: ownerId, local_profile_id: "p1", started_at: "2026-12-01T10:00:00Z", total_volume: 812.5 },
       // One microsecond apart: the driver rounds both to the same millisecond.
-      { id: sessions.twinA, user_id: ownerId, local_profile_id: "default", started_at: "2026-12-02T10:00:00.000001Z" },
-      { id: sessions.twinB, user_id: ownerId, local_profile_id: "default", started_at: "2026-12-02T10:00:00.000002Z" },
-      { id: sessions.unlinked, user_id: ownerId, local_profile_id: null, started_at: "2026-12-03T10:00:00Z" },
-      { id: sessions.other, user_id: otherId, local_profile_id: null, started_at: "2026-12-04T10:00:00Z" },
+      { id: sessions.twinA, user_id: ownerId, local_profile_id: "default", started_at: "2026-12-02T10:00:00.000001Z", total_volume: 0 },
+      { id: sessions.twinB, user_id: ownerId, local_profile_id: "default", started_at: "2026-12-02T10:00:00.000002Z", total_volume: 0 },
+      { id: sessions.unlinked, user_id: ownerId, local_profile_id: null, started_at: "2026-12-03T10:00:00Z", total_volume: 0 },
+      { id: sessions.other, user_id: otherId, local_profile_id: null, started_at: "2026-12-04T10:00:00Z", total_volume: 0 },
     ]));
     const exerciseId = crypto.randomUUID();
     const setId = crypto.randomUUID();
