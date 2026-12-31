@@ -1094,6 +1094,25 @@ export const USER_DATA_MANIFEST: readonly UserDataTable[] = [
  */
 export const EXCLUDED: readonly ExcludedUserDataTable[] = [
 	{
+		// TODO(#1558 phase 2): move to USER_DATA_MANIFEST (every column) and to
+		// NOT_SHAREABLE in dataSharingScopes.ts, in the PR that adds the first
+		// writer. The SPA requests every manifest table and deploys on merge, but
+		// export-user-data cannot deploy until this migration is applied, so
+		// listing the table now would fail every user's export in between.
+		table: "mcp_grants",
+		reason:
+			"Claude connector grants (20261230220000). No deployed code writes this table yet, so it holds no user data. Must be exported from the release that adds the first writer.",
+		purge: "cascade",
+		purgeMatch: { column: "user_id" },
+	},
+	{
+		table: "mcp_tokens",
+		reason:
+			"Claude connector credentials: SHA-256 hashes of codes, access and refresh tokens (20261230220000). Not user content, and never readable by browser roles. Purged with their grant, which cascades from auth.users.",
+		purge: "cascade",
+		purgeMatch: { column: "grant_id" },
+	},
+	{
 		table: "paddle_checkout_authorizations",
 		reason: "Short-lived server-owned checkout authorizations and cancellation evidence; operational security state. Billing history is exported via subscriptions and subscription_events.",
 		purge: "cascade",
