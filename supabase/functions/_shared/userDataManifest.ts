@@ -257,17 +257,6 @@ export const USER_DATA_MANIFEST: readonly UserDataTable[] = [
 		"created_at",
 		"updated_at",
 	]),
-	// Claude connector grants (20261230220000_mcp_connector). user_id cascades
-	// from auth.users; local_profile_id cascades from local_profiles (D6).
-	owned("mcp_grants", "cascade", [
-		"id",
-		"user_id",
-		"client_id",
-		"local_profile_id",
-		"created_at",
-		"last_used_at",
-		"revoked_at",
-	]),
 	{
 		table: "local_profile_preferences",
 		ownership: byUserId,
@@ -1104,6 +1093,18 @@ export const USER_DATA_MANIFEST: readonly UserDataTable[] = [
  * account deletion removes its rows.
  */
 export const EXCLUDED: readonly ExcludedUserDataTable[] = [
+	{
+		// TODO(#1558 phase 2): move to USER_DATA_MANIFEST (every column) and to
+		// NOT_SHAREABLE in dataSharingScopes.ts, in the PR that adds the first
+		// writer. The SPA requests every manifest table and deploys on merge, but
+		// export-user-data cannot deploy until this migration is applied, so
+		// listing the table now would fail every user's export in between.
+		table: "mcp_grants",
+		reason:
+			"Claude connector grants (20261230220000). No deployed code writes this table yet, so it holds no user data. Must be exported from the release that adds the first writer.",
+		purge: "cascade",
+		purgeMatch: { column: "user_id" },
+	},
 	{
 		table: "mcp_tokens",
 		reason:
