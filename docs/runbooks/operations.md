@@ -1902,13 +1902,16 @@ grants with the SQL above if access must stop at once.
   Claude apps match, loopback-only Claude Code, look-alike hosts refused), PKCE
   (RFC 7636 vector), token format, unit gating and paging, profile choice, and the
   handler refusals before any database call.
-- Local SQL checks (stub schema, Postgres 17, phase 1 migration applied): profile
-  scoping, `default` including unlinked rows, one-microsecond twins, keyset paging,
-  RLS on the raw read, read-only refusal, the 5 s statement timeout, and
-  `mcp_tokens` unreadable by `authenticated`.
-- NOT RUN in phase 2: the full Supabase chain, a hosted deploy, the MCP Inspector
-  and Claude Code against a local stack, real Claude sign-in, and the hosted
-  connection use and Cloudflare checks (rollout step, phase 5 gate).
+- `mcp/integration.test.ts` (CI: "Edge integration tests against local Supabase"),
+  on the full schema: connect, all six tools, refresh and disconnect; profile
+  scope, including unlinked rows; microsecond paging; read-only refusal and RLS;
+  plan lapse, billing failure, switch and rate limit; ten rounds of simultaneous
+  code use. It also calls the served functions over HTTP on the Edge runtime and
+  checks that a connector token is refused by the database API, `delete-account`,
+  `paddle-cancel-subscription`, `mobile-sync-push` and `mcp-grants`.
+- NOT RUN in phase 2: a hosted deploy, the MCP Inspector and Claude Code against a
+  local stack, real Claude sign-in, and the hosted connection use and Cloudflare
+  checks (rollout step, phase 5 gate).
 
 ---
 
