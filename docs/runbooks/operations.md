@@ -1820,6 +1820,97 @@ codes and fixed reason codes only.
 
 ---
 
+## 16. Claude Connector (MCP, issue #1558)
+
+Status in this phase: the connector is **switched off**. `MCP_CONNECTOR_RELEASED`
+is `false` in `supabase/functions/_shared/flags.ts` until the release PR (phase 5)
+sets it `true`. Nothing in this section turns the connector on for users.
+
+### Switch
+
+- `MCP_CONNECTOR_ACCESS` (Edge Function secret) decides who may use the connector:
+
+  | Value | Before release (`false`) | After release (`true`) |
+  |---|---|---|
+  | unset or blank | nobody | every user on Flame |
+  | `off` | nobody | nobody (always wins) |
+  | `all` | nobody | every user on Flame |
+  | comma-separated user ids | only those users (Flame still required) | every user on Flame; the list is ignored |
+  | anything unreadable | nobody (treated as `off`) | nobody (treated as `off`) |
+
+- Flags are read once at cold start. **A change to `MCP_CONNECTOR_ACCESS` needs a
+  redeploy of `mcp` and `mcp-grants`** (Edge Functions → Deploy Edge Functions).
+- The immediate stop is not the switch. Revoke every connection in SQL (users
+  reconnect):
+
+  ```sql
+  UPDATE public.mcp_grants SET revoked_at = now() WHERE revoked_at IS NULL;
+  ```
+
+  Revoked tokens stop working at once (the bearer lookup checks `revoked_at`).
+  Their rows are removed when they expire, by the daily `mcp-connector-cleanup`
+  job. To remove them now:
+  `DELETE FROM public.mcp_tokens WHERE grant_id IN (SELECT id FROM public.mcp_grants WHERE revoked_at IS NOT NULL);`.
+
+### Behaviour while the switch is off or the plan has lapsed
+
+- **Refresh keeps working** (no `invalid_grant` for these reasons), so connections
+  resume on renewal. Tool calls refuse data meanwhile.
+- **Code exchange** while off returns `temporarily_unavailable` (HTTP 503,
+  `Retry-After: 300`) and does not use the code, so approval still works later.
+- **Approval** while off returns `temporarily_unavailable` and creates no code.
+- **Revoke** works at any plan level and while off.
+
+### Error codes
+
+| Where | Code | Meaning |
+|---|---|---|
+| `POST /mcp` | 401 `invalid_token` | Missing, malformed, unknown, expired or revoked bearer. Sends `WWW-Authenticate` with resource metadata. |
+| `POST /mcp/token` | 400 `invalid_grant` | Dead, reused, mismatched or malformed code or refresh token. |
+| `POST /mcp/token` | 401 `invalid_client` | Client id is not one of the two pinned Claude clients. |
+| `POST /mcp/token` | 503 `temporarily_unavailable` | Switch off for this user, or a database error. |
+| tool result | "A Flame plan is needed..." | Plan below Flame. Not an HTTP 401, to avoid a sign-in loop. |
+| tool result | "Billing status is unavailable..." | Subscription lookup failed. No data. |
+| `mcp-grants` | 402 `plan_required` / 503 `billing_unavailable` | Approval refused on plan. |
+| `mcp-grants` | 409 `limit_reached` | 10 active connections already. |
+| `mcp-grants` | 400 `profile_choice_required` / `invalid_profile` | Profile picker needed, or an unknown profile. |
+
+### Never log
+
+Bearer tokens, authorization codes, refresh tokens, PKCE verifiers or challenges,
+the `state` value, and tool arguments or workout content. The functions log the
+tool name, outcome and row count only.
+
+### Migration and deploy order
+
+1. The phase 1 migration `20261230220000_mcp_connector.sql` must be applied with
+   `supabase db push` and verified **before** this release deploys. The deploy
+   workflow refuses otherwise.
+2. Re-run "Deploy Edge Functions" by `workflow_dispatch` after the migration.
+3. Phase 4 (the Portal approval page) needs `mcp-grants` deployed and the mobile
+   privacy page published.
+
+### Rollback
+
+Set `MCP_CONNECTOR_ACCESS=off`, redeploy `mcp` and `mcp-grants`, and revoke all
+grants with the SQL above if access must stop at once.
+
+### Tests
+
+- `deno test` for the access table (both release values), redirect rules (exact
+  Claude apps match, loopback-only Claude Code, look-alike hosts refused), PKCE
+  (RFC 7636 vector), token format, unit gating and paging, profile choice, and the
+  handler refusals before any database call.
+- Local SQL checks (stub schema, Postgres 17, phase 1 migration applied): profile
+  scoping, `default` including unlinked rows, one-microsecond twins, keyset paging,
+  RLS on the raw read, read-only refusal, the 5 s statement timeout, and
+  `mcp_tokens` unreadable by `authenticated`.
+- NOT RUN in phase 2: the full Supabase chain, a hosted deploy, the MCP Inspector
+  and Claude Code against a local stack, real Claude sign-in, and the hosted
+  connection use and Cloudflare checks (rollout step, phase 5 gate).
+
+---
+
 ## Related Runbooks
 
 - [Billing Incident Response](billing-incident-response.md) -- manual fixes,

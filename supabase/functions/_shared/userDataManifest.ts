@@ -1086,6 +1086,26 @@ export const USER_DATA_MANIFEST: readonly UserDataTable[] = [
 		"created_at",
 		"finished_at",
 	]),
+	// Claude connector (20261230220000, #1558 phase 2): one row per connected
+	// Claude client. It holds the connection's client, the profile it covers
+	// (null = all profiles), and its timestamps. Tokens live in mcp_tokens
+	// (EXCLUDED), as hashes only.
+	owned(
+		"mcp_grants",
+		"cascade",
+		[
+			"id",
+			"user_id",
+			"client_id",
+			"local_profile_id",
+			"created_at",
+			"last_used_at",
+			"revoked_at",
+		],
+		{
+			note: "Connection records: which Claude client was connected, to which profile, and when it was used. Credentials are in mcp_tokens (EXCLUDED).",
+		},
+	),
 ];
 
 /**
@@ -1093,18 +1113,6 @@ export const USER_DATA_MANIFEST: readonly UserDataTable[] = [
  * account deletion removes its rows.
  */
 export const EXCLUDED: readonly ExcludedUserDataTable[] = [
-	{
-		// TODO(#1558 phase 2): move to USER_DATA_MANIFEST (every column) and to
-		// NOT_SHAREABLE in dataSharingScopes.ts, in the PR that adds the first
-		// writer. The SPA requests every manifest table and deploys on merge, but
-		// export-user-data cannot deploy until this migration is applied, so
-		// listing the table now would fail every user's export in between.
-		table: "mcp_grants",
-		reason:
-			"Claude connector grants (20261230220000). No deployed code writes this table yet, so it holds no user data. Must be exported from the release that adds the first writer.",
-		purge: "cascade",
-		purgeMatch: { column: "user_id" },
-	},
 	{
 		table: "mcp_tokens",
 		reason:

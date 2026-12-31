@@ -194,6 +194,7 @@ a map, not a count.
 - **Mobile:** mobile-sync-push, mobile-sync-pull, mobile-integration-sync
 - **Account / GDPR:** delete-account, export-user-data
 - **Integrations:** disconnect-integration
+- **Claude connector (#1558, switched off):** mcp (`verify_jwt = false`; MCP endpoint, `/mcp/token` and resource metadata; opaque connector tokens, never JWTs) and mcp-grants (`verify_jwt = true`; status, approve, revoke). Access is `MCP_CONNECTOR_ACCESS` plus the `MCP_CONNECTOR_RELEASED` constant in `_shared/flags.ts`; tool reads run as the user in a READ ONLY transaction (`_shared/mcpReadTransaction.ts`). See `docs/runbooks/operations.md` section 16.
 - **Data sharing:** webhook-endpoints (FLAME+; the only write path for a user's outbound webhook endpoints. Reads go through owner RLS on `webhook_endpoints` / `webhook_deliveries`), deliver-webhooks (the delivery worker; `verify_jwt = false`, `x-cron-secret` or service role, invoked every minute by the `deliver-webhooks` pg_cron job, which is created inactive)
 - **Analytics:** generate-insights
 - **Rankings:** compute-rankings

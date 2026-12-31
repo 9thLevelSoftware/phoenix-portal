@@ -330,6 +330,9 @@ export const NOT_SHAREABLE: Readonly<Record<string, string>> = {
 	// This feature's own tables
 	webhook_endpoints: "The sharing configuration itself.",
 	webhook_deliveries: "The delivery log itself.",
+	// Claude connector records (#1558). The connection list is shown in the
+	// Portal's Settings; it is not training data to send to a webhook.
+	mcp_grants: "The Claude connector's own connection records.",
 };
 
 const ENTITY_BY_NAME: ReadonlyMap<string, DataSharingEntity> = new Map(

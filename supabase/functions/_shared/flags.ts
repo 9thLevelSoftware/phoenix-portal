@@ -48,3 +48,65 @@ export const SYNC_LWW_ENABLED = parseBoolFlag("SYNC_LWW_ENABLED");
  * any-case "true" enables it; the response contract is identical either way.
  */
 export const SYNC_PUSH_TRANSACTION = parseBoolFlag("SYNC_PUSH_TRANSACTION");
+
+/**
+ * Claude connector (issue #1558, phase 2 of 5). `MCP_CONNECTOR_RELEASED` is a
+ * code constant, not a secret: it stays `false` until the release PR (phase 5)
+ * sets it `true`. Until then the connector is off for everyone except the
+ * users listed in `MCP_CONNECTOR_ACCESS`. Changing it needs a redeploy.
+ */
+export const MCP_CONNECTOR_RELEASED = false;
+
+/**
+ * Parsed `MCP_CONNECTOR_ACCESS` server setting (signoff 5, spec D1):
+ *   unset            no value (or blank)
+ *   off              nobody, always wins
+ *   all              every user, but only after release
+ *   user-id list     comma-separated user ids; only before release
+ * Anything present but unreadable is `off`, never `all`.
+ */
+export type McpConnectorAccess =
+  | { kind: 'unset' }
+  | { kind: 'off' }
+  | { kind: 'all' }
+  | { kind: 'users'; userIds: readonly string[] };
+
+const USER_ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export function parseMcpConnectorAccess(raw: string | null | undefined): McpConnectorAccess {
+  if (raw === null || raw === undefined) return { kind: 'unset' };
+  const value = raw.trim();
+  if (value === '') return { kind: 'unset' };
+  const keyword = value.toLowerCase();
+  if (keyword === 'off') return { kind: 'off' };
+  if (keyword === 'all') return { kind: 'all' };
+  const ids = value.split(',').map((part) => part.trim());
+  if (ids.every((id) => USER_ID_RE.test(id))) {
+    return { kind: 'users', userIds: [...new Set(ids.map((id) => id.toLowerCase()))] };
+  }
+  return { kind: 'off' };
+}
+
+/**
+ * Whether a user may use the connector, ignoring the subscription tier (the
+ * tier is checked separately on every tool call and on approval).
+ *
+ * `released` is a parameter so tests can exercise both constant values; the
+ * handlers pass `MCP_CONNECTOR_RELEASED`.
+ */
+export function mcpConnectorGrantsAccess(
+  access: McpConnectorAccess,
+  released: boolean,
+  userId: string,
+): boolean {
+  if (access.kind === 'off') return false;
+  if (released) return true; // unset, all and user lists: every user on the plan
+  if (access.kind === 'all' || access.kind === 'unset') return false;
+  return access.userIds.includes(userId.toLowerCase());
+}
+
+/** The handlers' view: the live setting plus the release constant. */
+export function mcpConnectorAccessForUser(userId: string): boolean {
+  const access = parseMcpConnectorAccess(Deno.env.get('MCP_CONNECTOR_ACCESS'));
+  return mcpConnectorGrantsAccess(access, MCP_CONNECTOR_RELEASED, userId);
+}

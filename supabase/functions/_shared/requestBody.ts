@@ -55,4 +55,10 @@ export const REQUEST_BODY_LIMITS = {
   paddleWebhook: 1024 * 1024,
   // Five parity ID lists may each contain 10,000 UUIDs (~1.95 MB total).
   mobileSyncPull: 3 * 1024 * 1024,
+  // Claude connector (#1558): one MCP JSON-RPC message per request.
+  mcpMessage: 256 * 1024,
+  // Form-encoded code or refresh token exchange.
+  mcpToken: 8 * 1024,
+  // Grant actions: status, approve (client, redirect, PKCE, state) and revoke.
+  mcpGrants: 16 * 1024,
 } as const;
