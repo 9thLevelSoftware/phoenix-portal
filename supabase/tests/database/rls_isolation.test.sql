@@ -534,6 +534,12 @@ INSERT INTO public.webhook_deliveries (id, endpoint_id, user_id, entity, entity_
 VALUES ('a1a1a1a1-0043-4000-8000-00000000000a', 'a1a1a1a1-0042-4000-8000-00000000000a',
         'a1a1a1a1-0000-4000-8000-00000000000a', 'workout', 'a1a1a1a1-0001-4000-8000-00000000000a');
 
+-- MCP connector (20261230220000). The owner reads her own grants; grants have
+-- no client write policy, and mcp_tokens has no user_id (service-only).
+INSERT INTO public.mcp_grants (id, user_id, client_id, local_profile_id)
+VALUES ('a1a1a1a1-0044-4000-8000-00000000000a', 'a1a1a1a1-0000-4000-8000-00000000000a',
+        'rls-probe-client', NULL);
+
 -- One row per private user-owned relation.
 --   key_col / row_key: how the probe finds A's fixture row.
 --   owner_select: rows A must see; NULL = service-only (expect <= 0).
@@ -611,7 +617,9 @@ INSERT INTO rls_cases VALUES
     -- write is server-side, and the secrets table is service-only.
     ('webhook_endpoints',         'id', 'a1a1a1a1-0042-4000-8000-00000000000a', 1, NULL, NULL, $s$label = 'rls-probe'$s$),
     ('webhook_endpoint_secrets',  'endpoint_id', 'a1a1a1a1-0042-4000-8000-00000000000a', NULL, NULL, NULL, $s$signing_secret_enc = 'rls-probe'$s$),
-    ('webhook_deliveries',        'id', 'a1a1a1a1-0043-4000-8000-00000000000a', 1, NULL, NULL, $s$event_type = 'rls-probe'$s$);
+    ('webhook_deliveries',        'id', 'a1a1a1a1-0043-4000-8000-00000000000a', 1, NULL, NULL, $s$event_type = 'rls-probe'$s$),
+    -- MCP connector: owner reads own grants; no client UPDATE/DELETE policy.
+    ('mcp_grants',                'id', 'a1a1a1a1-0044-4000-8000-00000000000a', 1, NULL, NULL, $s$client_id = 'rls-probe'$s$);
 
 -- Public relations with a user_id column that are readable by design and
 -- therefore not isolation cases:
