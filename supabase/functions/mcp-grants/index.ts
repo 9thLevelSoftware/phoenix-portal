@@ -293,6 +293,7 @@ async function revoke(
   });
   if (error) return json({ error: 'temporarily_unavailable' }, 503, cors);
   if (data !== 'ok') return json({ error: 'not_found' }, 404, cors);
+  console.log(JSON.stringify({ event: 'mcp_grant_revoked' }));
   return json({ revoked: true }, 200, cors);
 }
 

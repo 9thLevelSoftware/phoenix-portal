@@ -29,6 +29,11 @@ export function connectorDatabase(dbUrl: string): postgres.Sql {
       idle_timeout: 20,
       connect_timeout: 10,
       onnotice: () => {},
+      // Weights, RPE and rep metrics are NUMERIC, which postgres.js returns as
+      // strings. The tools promise numbers.
+      types: {
+        numeric: { to: 1700, from: [1700], serialize: String, parse: Number },
+      },
     });
   }
   return pool;

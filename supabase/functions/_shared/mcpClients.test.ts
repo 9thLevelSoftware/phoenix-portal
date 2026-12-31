@@ -54,6 +54,9 @@ Deno.test("Claude Code: look-alike hosts, schemes, paths and userinfo refused", 
     "http://user:pw@127.0.0.1/callback",
     "http://[::1]/callback",
     "http://localhost:/callback",
+    "http://localhost/callback?",
+    "http://localhost/callback#",
+    "http://localhost/callback\n",
     "not a url",
   ]) {
     assertEquals(redirectAllowedForClient(client, uri), false, uri);

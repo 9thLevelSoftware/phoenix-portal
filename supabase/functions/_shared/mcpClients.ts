@@ -85,7 +85,7 @@ export function redirectAllowedForClient(
     url.search === '' &&
     url.hash === '' &&
     // `redirectUri` must be the URL as written: no normalisation tricks.
-    redirectUri.startsWith(`http://${url.host}${client.redirect.path}`)
+    redirectUri === `http://${url.host}${client.redirect.path}`
   );
 }
 

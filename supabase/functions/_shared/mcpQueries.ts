@@ -10,8 +10,8 @@
  * A grant for `default` also sees rows with no profile (routines built without
  * a profile, and workouts whose profile was deleted). A null grant sees all.
  *
- * Ids: the workout and set joins compare `::text` so they hold whether the
- * column is uuid or text. Ordering and cursors use the same text form.
+ * Ids: compare uuid columns as uuid. Casting the column to text would bypass
+ * the foreign-key indexes and read every set and rep the user has.
  */
 
 import type { SqlTx } from './mcpReadTransaction.ts';
@@ -70,12 +70,12 @@ export async function listWorkouts(
        and (${args.exerciseName}::text is null
             or exists (
               select 1 from public.exercises e
-               where e.session_id::text = ws.id::text
+               where e.session_id = ws.id
                  and e.user_id = ${scope.user_id}::uuid
                  and position(lower(${args.exerciseName}::text) in lower(e.name)) > 0))
        and (${args.cursorAt}::text is null
-            or (ws.started_at, ws.id::text) < (${args.cursorAt}::text::timestamptz, ${args.cursorId}::text))
-     order by ws.started_at desc, ws.id::text desc
+            or (ws.started_at, ws.id) < (${args.cursorAt}::text::timestamptz, ${args.cursorId}::uuid))
+     order by ws.started_at desc, ws.id desc
      limit ${args.limit + 1}`;
   return rows;
 }
@@ -94,11 +94,11 @@ export async function loadSessions(
   ws.avg_asymmetry_pct, ws.dominant_side, ws.heaviest_lift_kg, ws.metric_unit_version
       from public.workout_sessions ws
      where ws.user_id = ${scope.user_id}::uuid
-       and ws.id::text = any(${ids}::text[])
+       and ws.id = any(${ids}::uuid[])
        and (${scope.local_profile_id}::text is null
             or ws.local_profile_id = ${scope.local_profile_id}::text
             or (${scope.local_profile_id}::text = 'default' and ws.local_profile_id is null))
-     order by ws.started_at desc, ws.id::text desc`;
+     order by ws.started_at desc, ws.id desc`;
 }
 
 export async function loadExercises(
@@ -111,8 +111,8 @@ export async function loadExercises(
            e.name, e.muscle_group, e.cable_count, e.order_index
       from public.exercises e
      where e.user_id = ${scope.user_id}::uuid
-       and e.session_id::text = any(${sessionIds}::text[])
-     order by e.session_id::text, e.order_index, e.id::text`;
+       and e.session_id = any(${sessionIds}::uuid[])
+     order by e.session_id, e.order_index, e.id`;
 }
 
 export async function loadSets(
@@ -125,8 +125,8 @@ export async function loadSets(
            s.actual_reps, s.weight_kg, s.rpe, s.is_pr, s.notes, s.workout_mode
       from public.sets s
      where s.user_id = ${scope.user_id}::uuid
-       and s.exercise_id::text = any(${exerciseIds}::text[])
-     order by s.exercise_id::text, s.set_number, s.id::text`;
+       and s.exercise_id = any(${exerciseIds}::uuid[])
+     order by s.exercise_id, s.set_number, s.id`;
 }
 
 export async function loadRepCounts(
@@ -138,8 +138,8 @@ export async function loadRepCounts(
     select r.set_id::text as set_id, count(*)::int as n
       from public.rep_summaries r
      where r.user_id = ${scope.user_id}::uuid
-       and r.set_id::text = any(${setIds}::text[])
-     group by r.set_id::text`;
+       and r.set_id = any(${setIds}::uuid[])
+     group by r.set_id`;
   return new Map(rows.map((row) => [row.set_id, row.n]));
 }
 
@@ -155,8 +155,8 @@ export async function loadReps(
            r.tut_ms, r.mean_velocity_mps, r.peak_velocity_mps, r.rom_mm
       from public.rep_summaries r
      where r.user_id = ${scope.user_id}::uuid
-       and r.set_id::text = any(${setIds}::text[])
-     order by r.set_id::text, r.rep_number`;
+       and r.set_id = any(${setIds}::uuid[])
+     order by r.set_id, r.rep_number`;
 }
 
 export interface RecordRow {
@@ -249,8 +249,8 @@ export async function loadRoutineExercises(
            re.is_bodyweight, re.drop_set_enabled, re.superset_id::text as superset_id,
            re.eccentric_load, re.echo_level
       from public.routine_exercises re
-     where re.routine_id::text = any(${routineIds}::text[])
-     order by re.routine_id::text, re.order_index, re.id::text`;
+     where re.routine_id = any(${routineIds}::uuid[])
+     order by re.routine_id, re.order_index, re.id`;
 }
 
 export interface CustomExerciseRow {

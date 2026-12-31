@@ -1879,7 +1879,8 @@ sets it `true`. Nothing in this section turns the connector on for users.
 
 Bearer tokens, authorization codes, refresh tokens, PKCE verifiers or challenges,
 the `state` value, and tool arguments or workout content. The functions log the
-tool name, outcome and row count only.
+tool name, outcome (`ok`, `refused`, `error`), row count and duration only, plus
+one event when a connection is created or revoked.
 
 ### Migration and deploy order
 

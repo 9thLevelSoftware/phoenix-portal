@@ -209,7 +209,8 @@ async function handleMcp(req: Request, config: PublicConfig, deps: McpDependenci
     scope,
     guard: () => toolGuard(admin, grant.user_id, deps.accessFor),
     read: (work) => readAsGrant(sql, readGrant, work),
-    log: (tool, outcome, rows) => console.log(JSON.stringify({ event: 'mcp_tool', tool, outcome, rows })),
+    log: (tool, outcome, rows, duration_ms) =>
+      console.log(JSON.stringify({ event: 'mcp_tool', tool, outcome, rows, duration_ms })),
   };
 
   // Bounded read first, so an oversized body never reaches the MCP package.
