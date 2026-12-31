@@ -330,6 +330,11 @@ export const NOT_SHAREABLE: Readonly<Record<string, string>> = {
 	// This feature's own tables
 	webhook_endpoints: "The sharing configuration itself.",
 	webhook_deliveries: "The delivery log itself.",
+	// Hevy export (issue #1557): a separate, Portal-only outbound path with its
+	// own switch and FLAME gate. It is not a webhook endpoint scope.
+	hevy_export_settings: "The Hevy export switch and its worker state.",
+	hevy_exports: "The Hevy export ledger and outbox.",
+	hevy_exercise_map: "Hevy exercise templates created for the export.",
 };
 
 const ENTITY_BY_NAME: ReadonlyMap<string, DataSharingEntity> = new Map(

@@ -426,3 +426,37 @@ Deno.test("mobile-integration-sync: a thrown Hevy request timeout is a 502", asy
   assertEquals(integration.status, "error");
   assertEquals(integration.error_message, "Provider sync failed; will retry");
 });
+
+Deno.test("mobile-integration-sync guard: neither stores nor returns workouts Phoenix sent", async () => {
+  const db = importDb("hevy");
+  const owner = String(db.rows("user_integrations")[0]?.user_id ?? db.rows("oauth_tokens")[0]?.user_id);
+  const ref = "11111111-2222-4333-8444-555555555555";
+  db.tables.hevy_exports = [{ user_id: owner, hevy_workout_id: null, export_ref: ref }];
+  const hevy = (() => Promise.resolve(new Response(JSON.stringify({ page: 1, page_count: 1, workouts: [
+    { id: "gym", title: "Gym", start_time: "2026-09-18T10:00:00Z", end_time: "2026-09-18T11:00:00Z" },
+    { id: "sent", title: "Push Day", description: `x [phx:${ref}]`, start_time: "2026-09-18T10:00:00Z", end_time: "2026-09-18T11:00:00Z" },
+  ] }), { status: 200 }))) as typeof fetch;
+  const res = await silenced(() => importHandler(db, hevy)(post({ provider: "hevy", action: "sync" })));
+  const body = await res.json();
+  assertEquals(res.status, 200, JSON.stringify(body));
+  // deno-lint-ignore no-explicit-any
+  assertEquals(body.activities.map((a: any) => a.externalId), ["hevy-gym"]);
+  assertEquals(db.rows("external_activities").map((r) => r.external_id), ["hevy-gym"]);
+});
+
+Deno.test("mobile-integration-sync guard: an unreadable export ledger fails the import and stores nothing", async () => {
+  const db = importDb("hevy");
+  const from = db.from.bind(db);
+  // deno-lint-ignore no-explicit-any
+  db.from = ((table: string) => table === "hevy_exports"
+    ? { select: () => ({ eq: () => ({ in: () => Promise.resolve({ data: null, error: { message: "down" } }) }) }) }
+    : from(table)) as any;
+  const hevy = (() => Promise.resolve(new Response(JSON.stringify({ page: 1, page_count: 1, workouts: [
+    { id: "gym", title: "Gym", start_time: "2026-09-18T10:00:00Z", end_time: "2026-09-18T11:00:00Z" },
+  ] }), { status: 200 }))) as typeof fetch;
+  const res = await silenced(() => importHandler(db, hevy)(post({ provider: "hevy", action: "sync" })));
+  const body = await res.json();
+  assertEquals(res.status, 502, JSON.stringify(body));
+  assertEquals(body.code, "export_ledger_unavailable");
+  assertEquals(db.rows("external_activities").length, 0);
+});

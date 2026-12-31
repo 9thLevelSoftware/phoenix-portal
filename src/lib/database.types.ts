@@ -812,6 +812,132 @@ export type Database = {
 					},
 				];
 			};
+			hevy_exercise_map: {
+				Row: {
+					created_at: string;
+					hevy_template_id: string;
+					hevy_user_id: string;
+					phoenix_key: string;
+					source: string;
+					user_id: string;
+				};
+				ComputedFields: never;
+				Insert: {
+					created_at?: string;
+					hevy_template_id: string;
+					hevy_user_id: string;
+					phoenix_key: string;
+					source?: string;
+					user_id: string;
+				};
+				Update: {
+					created_at?: string;
+					hevy_template_id?: string;
+					hevy_user_id?: string;
+					phoenix_key?: string;
+					source?: string;
+					user_id?: string;
+				};
+				Relationships: [];
+			};
+			hevy_export_settings: {
+				Row: {
+					created_at: string;
+					enabled: boolean;
+					enabled_at: string | null;
+					hevy_user_id: string | null;
+					is_private: boolean;
+					lease_expires_at: string | null;
+					lease_owner: string | null;
+					local_profile_id: string;
+					paused_reason: string | null;
+					updated_at: string;
+					user_id: string;
+					visible_to_followers: boolean;
+				};
+				ComputedFields: never;
+				Insert: {
+					created_at?: string;
+					enabled?: boolean;
+					enabled_at?: string | null;
+					hevy_user_id?: string | null;
+					is_private?: boolean;
+					lease_expires_at?: string | null;
+					lease_owner?: string | null;
+					local_profile_id?: string;
+					paused_reason?: string | null;
+					updated_at?: string;
+					user_id: string;
+					visible_to_followers?: boolean;
+				};
+				Update: {
+					created_at?: string;
+					enabled?: boolean;
+					enabled_at?: string | null;
+					hevy_user_id?: string | null;
+					is_private?: boolean;
+					lease_expires_at?: string | null;
+					lease_owner?: string | null;
+					local_profile_id?: string;
+					paused_reason?: string | null;
+					updated_at?: string;
+					user_id?: string;
+					visible_to_followers?: boolean;
+				};
+				Relationships: [];
+			};
+			hevy_exports: {
+				Row: {
+					attempt_count: number;
+					claimed_at: string | null;
+					created_at: string;
+					export_ref: string;
+					first_post_at: string | null;
+					hevy_user_id: string | null;
+					hevy_workout_id: string | null;
+					id: string;
+					last_error_code: string | null;
+					next_attempt_at: string;
+					sent_at: string | null;
+					session_id: string;
+					status: string;
+					user_id: string;
+				};
+				ComputedFields: never;
+				Insert: {
+					attempt_count?: number;
+					claimed_at?: string | null;
+					created_at?: string;
+					export_ref?: string;
+					first_post_at?: string | null;
+					hevy_user_id?: string | null;
+					hevy_workout_id?: string | null;
+					id?: string;
+					last_error_code?: string | null;
+					next_attempt_at?: string;
+					sent_at?: string | null;
+					session_id: string;
+					status?: string;
+					user_id: string;
+				};
+				Update: {
+					attempt_count?: number;
+					claimed_at?: string | null;
+					created_at?: string;
+					export_ref?: string;
+					first_post_at?: string | null;
+					hevy_user_id?: string | null;
+					hevy_workout_id?: string | null;
+					id?: string;
+					last_error_code?: string | null;
+					next_attempt_at?: string;
+					sent_at?: string | null;
+					session_id?: string;
+					status?: string;
+					user_id?: string;
+				};
+				Relationships: [];
+			};
 			leaderboard_events: {
 				Row: {
 					created_at: string | null;
@@ -3436,6 +3562,17 @@ export type Database = {
 				};
 				Returns: number;
 			};
+			complete_hevy_export: {
+				Args: {
+					p_attempt: number;
+					p_error_code?: string;
+					p_hevy_workout_id?: string;
+					p_id: string;
+					p_result: string;
+					p_retry_at?: string;
+				};
+				Returns: boolean;
+			};
 			complete_webhook_delivery: {
 				Args: {
 					p_attempt: number;
@@ -4026,6 +4163,49 @@ export type Database = {
 				Args: { p_profile_id?: string; p_user_id: string };
 				Returns: number;
 			};
+			hevy_export_account_changed: {
+				Args: { p_new_hevy_user_id: string; p_user_id: string };
+				Returns: number;
+			};
+			hevy_export_claim: {
+				Args: {
+					p_lease_seconds: number;
+					p_per_user: number;
+					p_users: number;
+					p_worker: string;
+				};
+				Returns: {
+					attempt_count: number;
+					claimed_at: string | null;
+					created_at: string;
+					export_ref: string;
+					first_post_at: string | null;
+					hevy_user_id: string | null;
+					hevy_workout_id: string | null;
+					id: string;
+					last_error_code: string | null;
+					next_attempt_at: string;
+					sent_at: string | null;
+					session_id: string;
+					status: string;
+					user_id: string;
+				}[];
+				SetofOptions: {
+					from: "*";
+					to: "hevy_exports";
+					isOneToOne: false;
+					isSetofReturn: true;
+				};
+			};
+			hevy_export_disable: { Args: { p_user_id: string }; Returns: undefined };
+			hevy_export_enable: {
+				Args: {
+					p_hevy_user_id: string;
+					p_profile_id: string;
+					p_user_id: string;
+				};
+				Returns: undefined;
+			};
 			import_shared_cycle: {
 				Args: { p_local_profile_id?: string; p_shared_cycle_id: string };
 				Returns: string;
@@ -4059,6 +4239,10 @@ export type Database = {
 					p_section: string;
 				};
 				Returns: Json;
+			};
+			mark_hevy_export_posting: {
+				Args: { p_attempt: number; p_hevy_user_id: string; p_id: string };
+				Returns: boolean;
 			};
 			mark_paddle_subscription_terminal: {
 				Args: { p_subscription_id: string; p_user_id: string };

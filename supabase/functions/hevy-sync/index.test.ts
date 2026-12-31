@@ -436,3 +436,44 @@ Deno.test("hevy-sync: API-key saves spend only the credential budget, so a fourt
     [["hevy-sync", 1], ["hevy-sync-connect", 10]],
   );
 });
+
+const REF = "11111111-2222-4333-8444-555555555555";
+function guardFetch(): typeof fetch {
+  const w = (id: string, description: string | null) => ({
+    id, description, title: id, start_time: "2026-09-18T10:00:00Z", end_time: "2026-09-18T11:00:00Z",
+  });
+  const workouts = [
+    w("gym-1", null),
+    w("sent-by-id", "user removed the marker"),
+    w("sent-by-ref", `Sent from Project Phoenix. [phx:${REF}]`),
+    w("foreign-ref", "[phx:99999999-2222-4333-8444-555555555555]"),
+  ];
+  return (() => Promise.resolve(new Response(JSON.stringify({ page: 1, page_count: 1, workouts }), { status: 200 }))) as typeof fetch;
+}
+const ledger = () => [
+  { user_id: USER_ID, hevy_workout_id: "sent-by-id", export_ref: "aaaaaaaa-2222-4333-8444-555555555555", status: "sent" },
+  { user_id: USER_ID, hevy_workout_id: null, export_ref: REF, status: "sending" },
+  { user_id: "00000000-0000-4000-8000-000000000002", hevy_workout_id: "gym-1", export_ref: "99999999-2222-4333-8444-555555555555", status: "sent" },
+];
+
+Deno.test("hevy-sync guard: drops workouts Phoenix sent, by workout id and by export marker, for this user only", async () => {
+  const db = queueDb([queueRow(QUEUE_ID, "initial", "processing", CLAIMED_AT)]);
+  db.tables.hevy_exports = ledger();
+  const res = await harness(db, 0, null, guardFetch())({ sync_type: "initial", queue_id: QUEUE_ID });
+  assertEquals(res.status, 200, await res.clone().text());
+  assertEquals(db.rows("external_activities").map((r) => r.external_id).sort(), ["hevy-foreign-ref", "hevy-gym-1"]);
+});
+
+Deno.test("hevy-sync guard: fails closed with export_ledger_unavailable when the ledger cannot be read", async () => {
+  const db = queueDb([queueRow(QUEUE_ID, "initial", "processing", CLAIMED_AT)]);
+  const from = db.from.bind(db);
+  // deno-lint-ignore no-explicit-any
+  db.from = ((table: string) => table === "hevy_exports"
+    ? { select: () => ({ eq: () => ({ in: () => Promise.resolve({ data: null, error: { message: "down" } }) }) }) }
+    : from(table)) as any;
+  const res = await harness(db, 0, null, guardFetch())({ sync_type: "initial", queue_id: QUEUE_ID });
+  assertEquals(res.status, 502);
+  assertEquals((await res.json()).code, "export_ledger_unavailable");
+  assertEquals(db.rows("external_activities").length, 0);
+  assertEquals(db.rows("user_integrations")[0].last_sync_at, null);
+});

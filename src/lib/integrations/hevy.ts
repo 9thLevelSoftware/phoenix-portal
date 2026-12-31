@@ -11,6 +11,10 @@ import type { NormalizedActivity } from "./types";
 //   distance_miles, duration_seconds, rpe
 // =============================================================================
 
+/** Written at the end of a Hevy workout description by the Portal export. */
+const HEVY_EXPORT_MARKER =
+	/\[phx:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\]/i;
+
 interface HevyCSVRow {
 	title: string;
 	start_time: string;
@@ -48,8 +52,15 @@ export function parseHevyCSV(csvContent: string): NormalizedActivity[] {
 		console.warn("Hevy CSV parse warnings:", result.errors);
 	}
 
-	// Filter out rows with no title (empty/malformed rows)
-	const validRows = result.data.filter((row) => row.title && row.start_time);
+	// Filter out rows with no title (empty/malformed rows), and rows whose
+	// workout Phoenix sent to Hevy: importing them would duplicate the workout
+	// inside Phoenix (issue #1557). The marker is `[phx:<export ref uuid>]`.
+	const validRows = result.data.filter(
+		(row) =>
+			row.title &&
+			row.start_time &&
+			!HEVY_EXPORT_MARKER.test(row.description ?? ""),
+	);
 
 	if (validRows.length === 0) {
 		return [];

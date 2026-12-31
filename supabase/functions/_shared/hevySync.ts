@@ -39,9 +39,23 @@ export class HevyAuthError extends Error {
   }
 }
 
+/**
+ * The Hevy export ledger could not be read. The import must stop without
+ * saving anything: returning unfiltered workouts could re-import sent ones.
+ * Reported with its own code, not as a Hevy fault.
+ */
+export class HevyExportLedgerError extends Error {
+  readonly code = 'export_ledger_unavailable';
+  constructor() {
+    super('Hevy export ledger unavailable');
+    this.name = 'HevyExportLedgerError';
+  }
+}
+
 export interface HevyWorkout {
   id: string;
   title: string;
+  description?: string | null;
   start_time: string;
   end_time: string;
   /** ISO 8601; used as the resume point for truncated event fetches. */
@@ -291,4 +305,39 @@ export function toExternalActivityRow(
     calories: null, // Hevy API does not provide calorie data
     raw_data: workout,
   };
+}
+
+/** Marker the export writes at the end of a Hevy description. */
+const EXPORT_REF = /\[phx:([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\]/gi;
+
+export function hevyExportRefs(description: string | null | undefined): string[] {
+  return [...(description ?? '').matchAll(EXPORT_REF)].map((m) => m[1].toLowerCase());
+}
+
+/** Drops workouts this user's own export created. Throws if the ledger cannot be read. */
+export async function dropWorkoutsSentFromPhoenix(
+  // deno-lint-ignore no-explicit-any
+  supabase: any,
+  userId: string,
+  workouts: readonly HevyWorkout[],
+): Promise<HevyWorkout[]> {
+  const known = new Set<string>();
+  const load = async (column: 'hevy_workout_id' | 'export_ref', values: string[]) => {
+    if (values.length === 0) return;
+    for (let i = 0; i < values.length; i += 100) {
+      const { data, error } = await supabase
+        .from('hevy_exports')
+        .select(column)
+        .eq('user_id', userId)
+        .in(column, values.slice(i, i + 100));
+      if (error) throw new HevyExportLedgerError();
+      for (const row of data ?? []) known.add(`${column}:${String(row[column]).toLowerCase()}`);
+    }
+  };
+  await load('hevy_workout_id', workouts.map((w) => w.id));
+  await load('export_ref', [...new Set(workouts.flatMap((w) => hevyExportRefs(w.description)))]);
+  return workouts.filter((w) =>
+    !known.has(`hevy_workout_id:${w.id.toLowerCase()}`) &&
+    !hevyExportRefs(w.description).some((ref) => known.has(`export_ref:${ref}`))
+  );
 }

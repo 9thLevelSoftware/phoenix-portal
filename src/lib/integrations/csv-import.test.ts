@@ -35,6 +35,28 @@ describe("CSV activity import", () => {
 		});
 	});
 
+	it("skips Hevy CSV workouts that Phoenix sent to Hevy (export marker)", () => {
+		const marker = "[phx:11111111-2222-4333-8444-555555555555]";
+		const csv = [
+			HEVY_CSV,
+			`Sent,2026-01-02T10:00:00Z,2026-01-02T11:00:00Z,"Sent from Project Phoenix. ${marker}",Bench,,,1,normal,225,5,0,0,`,
+			`Sent,2026-01-02T10:00:00Z,2026-01-02T11:00:00Z,"Sent from Project Phoenix. ${marker}",Bench,,,2,normal,225,5,0,0,`,
+		].join("\n");
+
+		const activities = parseHevyCSV(csv);
+
+		expect(activities.map((a) => a.name)).toEqual(["Push"]);
+	});
+
+	it("keeps a Hevy CSV workout whose description only looks like a marker", () => {
+		const csv = [
+			HEVY_CSV,
+			`Almost,2026-01-03T10:00:00Z,2026-01-03T11:00:00Z,"[phx:not-a-uuid]",Bench,,,1,normal,225,5,0,0,`,
+		].join("\n");
+
+		expect(parseHevyCSV(csv).map((a) => a.name)).toEqual(["Push", "Almost"]);
+	});
+
 	it("parses Strong distance without a weight unit and ignores set loads", () => {
 		const [kilometers] = parseStrongCSV(STRONG_CSV);
 		const [miles] = parseStrongCSV(STRONG_CSV, "miles");
