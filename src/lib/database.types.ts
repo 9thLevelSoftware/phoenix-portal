@@ -3654,8 +3654,6 @@ export type Database = {
 				Args: { p_endpoint_id: string; p_user_id: string };
 				Returns: number;
 			};
-			exercise_frequency: { Args: { p_profile_id?: string }; Returns: Json };
-			exercise_names: { Args: { p_profile_id?: string }; Returns: Json };
 			exchange_mcp_code: {
 				Args: {
 					p_access_hash: string;
@@ -3667,6 +3665,8 @@ export type Database = {
 				};
 				Returns: string;
 			};
+			exercise_frequency: { Args: { p_profile_id?: string }; Returns: Json };
+			exercise_names: { Args: { p_profile_id?: string }; Returns: Json };
 			exercise_progress_series: {
 				Args: { p_exercise: string; p_limit?: number; p_profile_id?: string };
 				Returns: {
