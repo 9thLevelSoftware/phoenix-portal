@@ -289,6 +289,8 @@ export const NOT_SHAREABLE: Readonly<Record<string, string>> = {
 		"Derived biomechanics; kept in the portal, not part of the shared training log.",
 	telemetry_analysis: "Derived from raw telemetry; prod-only table.",
 	// Account, billing and consent state
+	mcp_grants:
+		"Claude connector grants: which AI client is connected and to which profile. Account security state, not training data.",
 	subscriptions: "Billing state, not training data.",
 	subscription_events: "Billing audit trail.",
 	deletion_requests: "Account lifecycle state.",

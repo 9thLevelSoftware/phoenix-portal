@@ -257,6 +257,17 @@ export const USER_DATA_MANIFEST: readonly UserDataTable[] = [
 		"created_at",
 		"updated_at",
 	]),
+	// Claude connector grants (20261230220000_mcp_connector). user_id cascades
+	// from auth.users; local_profile_id cascades from local_profiles (D6).
+	owned("mcp_grants", "cascade", [
+		"id",
+		"user_id",
+		"client_id",
+		"local_profile_id",
+		"created_at",
+		"last_used_at",
+		"revoked_at",
+	]),
 	{
 		table: "local_profile_preferences",
 		ownership: byUserId,
@@ -1093,6 +1104,13 @@ export const USER_DATA_MANIFEST: readonly UserDataTable[] = [
  * account deletion removes its rows.
  */
 export const EXCLUDED: readonly ExcludedUserDataTable[] = [
+	{
+		table: "mcp_tokens",
+		reason:
+			"Claude connector credentials: SHA-256 hashes of codes, access and refresh tokens (20261230220000). Not user content, and never readable by browser roles. Purged with their grant, which cascades from auth.users.",
+		purge: "cascade",
+		purgeMatch: { column: "grant_id" },
+	},
 	{
 		table: "paddle_checkout_authorizations",
 		reason: "Short-lived server-owned checkout authorizations and cancellation evidence; operational security state. Billing history is exported via subscriptions and subscription_events.",

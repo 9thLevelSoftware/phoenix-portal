@@ -1032,6 +1032,84 @@ export type Database = {
 				};
 				Relationships: [];
 			};
+			mcp_grants: {
+				Row: {
+					client_id: string;
+					created_at: string;
+					id: string;
+					last_used_at: string | null;
+					local_profile_id: string | null;
+					revoked_at: string | null;
+					user_id: string;
+				};
+				ComputedFields: never;
+				Insert: {
+					client_id: string;
+					created_at?: string;
+					id?: string;
+					last_used_at?: string | null;
+					local_profile_id?: string | null;
+					revoked_at?: string | null;
+					user_id: string;
+				};
+				Update: {
+					client_id?: string;
+					created_at?: string;
+					id?: string;
+					last_used_at?: string | null;
+					local_profile_id?: string | null;
+					revoked_at?: string | null;
+					user_id?: string;
+				};
+				Relationships: [
+					{
+						foreignKeyName: "mcp_grants_profile_fkey";
+						columns: ["user_id", "local_profile_id"];
+						isOneToOne: false;
+						referencedRelation: "local_profiles";
+						referencedColumns: ["user_id", "id"];
+					},
+				];
+			};
+			mcp_tokens: {
+				Row: {
+					code_challenge: string | null;
+					expires_at: string;
+					grant_id: string;
+					kind: string;
+					redirect_uri: string | null;
+					token_hash: string;
+					used_at: string | null;
+				};
+				ComputedFields: never;
+				Insert: {
+					code_challenge?: string | null;
+					expires_at: string;
+					grant_id: string;
+					kind: string;
+					redirect_uri?: string | null;
+					token_hash: string;
+					used_at?: string | null;
+				};
+				Update: {
+					code_challenge?: string | null;
+					expires_at?: string;
+					grant_id?: string;
+					kind?: string;
+					redirect_uri?: string | null;
+					token_hash?: string;
+					used_at?: string | null;
+				};
+				Relationships: [
+					{
+						foreignKeyName: "mcp_tokens_grant_id_fkey";
+						columns: ["grant_id"];
+						isOneToOne: false;
+						referencedRelation: "mcp_grants";
+						referencedColumns: ["id"];
+					},
+				];
+			};
 			oauth_states: {
 				Row: {
 					created_at: string | null;
@@ -3464,6 +3542,20 @@ export type Database = {
 				};
 				Returns: string;
 			};
+			create_mcp_grant: {
+				Args: {
+					p_client_id: string;
+					p_code_challenge: string;
+					p_code_hash: string;
+					p_local_profile_id: string;
+					p_redirect_uri: string;
+					p_user_id: string;
+				};
+				Returns: {
+					result_grant_id: string;
+					result_status: string;
+				}[];
+			};
 			create_routine_with_exercises: {
 				Args: {
 					p_description: string;
@@ -3564,6 +3656,17 @@ export type Database = {
 			};
 			exercise_frequency: { Args: { p_profile_id?: string }; Returns: Json };
 			exercise_names: { Args: { p_profile_id?: string }; Returns: Json };
+			exchange_mcp_code: {
+				Args: {
+					p_access_hash: string;
+					p_challenge: string;
+					p_client_id: string;
+					p_code_hash: string;
+					p_redirect_uri: string;
+					p_refresh_hash: string;
+				};
+				Returns: string;
+			};
 			exercise_progress_series: {
 				Args: { p_exercise: string; p_limit?: number; p_profile_id?: string };
 				Returns: {
@@ -4175,6 +4278,15 @@ export type Database = {
 				Args: Record<PropertyKey, never>;
 				Returns: undefined;
 			};
+			refresh_mcp_token: {
+				Args: {
+					p_access_hash: string;
+					p_client_id: string;
+					p_old_hash: string;
+					p_refresh_hash: string;
+				};
+				Returns: string;
+			};
 			replace_session_children: {
 				Args: {
 					p_exercises: Json;
@@ -4251,6 +4363,10 @@ export type Database = {
 					p_user_id: string;
 				};
 				Returns: Json;
+			};
+			revoke_mcp_grant: {
+				Args: { p_grant_id: string; p_user_id: string };
+				Returns: string;
 			};
 			rotate_webhook_signing_secret: {
 				Args: {
