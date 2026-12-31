@@ -534,6 +534,18 @@ INSERT INTO public.webhook_deliveries (id, endpoint_id, user_id, entity, entity_
 VALUES ('a1a1a1a1-0043-4000-8000-00000000000a', 'a1a1a1a1-0042-4000-8000-00000000000a',
         'a1a1a1a1-0000-4000-8000-00000000000a', 'workout', 'a1a1a1a1-0001-4000-8000-00000000000a');
 
+-- Hevy export (issue #1557): the owner reads the switch and the ledger; the
+-- exercise map is service-only. The switch is off, so no session queues.
+INSERT INTO public.hevy_export_settings (user_id)
+VALUES ('a1a1a1a1-0000-4000-8000-00000000000a');
+
+INSERT INTO public.hevy_exports (id, user_id, session_id, status)
+VALUES ('a1a1a1a1-0044-4000-8000-00000000000a', 'a1a1a1a1-0000-4000-8000-00000000000a',
+        'a1a1a1a1-0001-4000-8000-00000000000a', 'pending');
+
+INSERT INTO public.hevy_exercise_map (user_id, hevy_user_id, phoenix_key, hevy_template_id)
+VALUES ('a1a1a1a1-0000-4000-8000-00000000000a', 'rls-hevy-account', 'rls-hevy-map-a', 'rls-template');
+
 -- One row per private user-owned relation.
 --   key_col / row_key: how the probe finds A's fixture row.
 --   owner_select: rows A must see; NULL = service-only (expect <= 0).
@@ -611,7 +623,12 @@ INSERT INTO rls_cases VALUES
     -- write is server-side, and the secrets table is service-only.
     ('webhook_endpoints',         'id', 'a1a1a1a1-0042-4000-8000-00000000000a', 1, NULL, NULL, $s$label = 'rls-probe'$s$),
     ('webhook_endpoint_secrets',  'endpoint_id', 'a1a1a1a1-0042-4000-8000-00000000000a', NULL, NULL, NULL, $s$signing_secret_enc = 'rls-probe'$s$),
-    ('webhook_deliveries',        'id', 'a1a1a1a1-0043-4000-8000-00000000000a', 1, NULL, NULL, $s$event_type = 'rls-probe'$s$);
+    ('webhook_deliveries',        'id', 'a1a1a1a1-0043-4000-8000-00000000000a', 1, NULL, NULL, $s$event_type = 'rls-probe'$s$),
+    -- Hevy export (20261230220000): owner reads the switch and the ledger;
+    -- the client roles have no writes and the exercise map is service-only.
+    ('hevy_export_settings',      'user_id', 'a1a1a1a1-0000-4000-8000-00000000000a', 1, NULL, NULL, $s$visible_to_followers = true$s$),
+    ('hevy_exports',              'id', 'a1a1a1a1-0044-4000-8000-00000000000a', 1, NULL, NULL, $s$status = 'sent'$s$),
+    ('hevy_exercise_map',         'phoenix_key', 'rls-hevy-map-a', NULL, NULL, NULL, $s$source = 'user'$s$);
 
 -- Public relations with a user_id column that are readable by design and
 -- therefore not isolation cases:

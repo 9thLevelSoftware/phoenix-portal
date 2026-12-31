@@ -3,9 +3,11 @@ import { getCorsHeaders } from '../_shared/cors.ts';
 import { redactTokenShapedJson } from '../_shared/garminIdentity.ts';
 import {
   createHevyPageFetcher,
+  dropWorkoutsSentFromPhoenix,
   fetchHevyBackfill,
   HEVY_MAX_PAGES,
   HevyAuthError,
+  HevyExportLedgerError,
 } from '../_shared/hevySync.ts';
 import {
   completedSyncColumns,
@@ -121,12 +123,14 @@ interface MobileIntegrationRequest {
 async function fetchHevyActivities(
   apiKey: string,
   fetchImpl: typeof fetch,
+  supabase: DbClient,
+  userId: string,
 ): Promise<{ activities: ActivityDto[]; truncated: boolean }> {
   let allWorkouts: HevyWorkout[];
   let truncated: boolean;
   try {
     const result = await fetchHevyBackfill(createHevyPageFetcher(apiKey, fetchImpl));
-    allWorkouts = result.workouts as HevyWorkout[];
+    allWorkouts = await dropWorkoutsSentFromPhoenix(supabase, userId, result.workouts) as HevyWorkout[];
     truncated = result.truncated;
   } catch (err) {
     if (err instanceof HevyAuthError) {
@@ -501,8 +505,15 @@ async function importHevy(ctx: ImportContext): Promise<Response> {
 
   let fetched: { activities: ActivityDto[]; truncated: boolean };
   try {
-    fetched = await fetchHevyActivities(ctx.apiKey, ctx.deps.fetch ?? fetch);
+    fetched = await fetchHevyActivities(ctx.apiKey, ctx.deps.fetch ?? fetch, ctx.supabase, ctx.userId);
   } catch (fetchErr) {
+    if (fetchErr instanceof HevyExportLedgerError) {
+      // Not a Hevy fault: nothing is saved and last_sync_at stays where it was.
+      return new Response(
+        JSON.stringify({ error: 'Hevy export ledger unavailable; will retry', code: fetchErr.code }),
+        { status: 502, headers: { ...ctx.cors, 'Content-Type': 'application/json' } },
+      );
+    }
     return await providerFetchFailureResponse(
       ctx.supabase, ctx.userId, ctx.provider, fetchErr, ctx.cors,
     );

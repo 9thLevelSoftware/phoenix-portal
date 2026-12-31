@@ -2,10 +2,12 @@ import { createClient } from 'jsr:@supabase/supabase-js@2';
 import { getCorsHeaders } from '../_shared/cors.ts';
 import {
   createHevyPageFetcher,
+  dropWorkoutsSentFromPhoenix,
   fetchHevyBackfill,
   fetchHevyEvents,
   HEVY_MAX_PAGES,
   HevyAuthError,
+  HevyExportLedgerError,
   hevyExternalId,
   toExternalActivityRow,
   type HevyWorkout,
@@ -387,12 +389,19 @@ async function runHevySync(
         ? await fetchHevyEvents(fetchPage, lastSyncAt!)
         : await fetchHevyBackfill(fetchPage);
 
-      workouts = result.workouts;
+      workouts = await dropWorkoutsSentFromPhoenix(supabase, userId, result.workouts);
       deletedIds = result.deletedIds;
       truncated = result.truncated;
       latestEventAt = result.latestEventAt;
     } catch (fetchError) {
       console.error('Hevy API fetch error:', fetchError);
+      if (fetchError instanceof HevyExportLedgerError) {
+        // Not a Hevy fault: nothing is saved and last_sync_at stays where it was.
+        return new Response(
+          JSON.stringify({ error: 'Hevy export ledger unavailable; will retry', code: fetchError.code }),
+          { status: 502, headers: { ...cors, 'Content-Type': 'application/json' } }
+        );
+      }
       if (fetchError instanceof HevyAuthError) {
         // API key invalid or Hevy PRO required. A run that no longer owns
         // its queue row must not mark the integration errored.

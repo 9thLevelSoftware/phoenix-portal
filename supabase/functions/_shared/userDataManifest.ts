@@ -1086,6 +1086,60 @@ export const USER_DATA_MANIFEST: readonly UserDataTable[] = [
 		"created_at",
 		"finished_at",
 	]),
+	// Hevy export (issue #1557). Every row is the user's own data sent to Hevy
+	// or about to be. Hevy keys, if any, live only in the encrypted OAuth store.
+	owned(
+		"hevy_export_settings",
+		"cascade",
+		[
+			"user_id",
+			"enabled",
+			"enabled_at",
+			"is_private",
+			"visible_to_followers",
+			"local_profile_id",
+			"hevy_user_id",
+			"paused_reason",
+			"lease_owner",
+			"lease_expires_at",
+			"created_at",
+			"updated_at",
+		],
+		{ keyColumns: ["user_id"] },
+	),
+	owned(
+		"hevy_exports",
+		"cascade",
+		[
+			"id",
+			"user_id",
+			"session_id",
+			"export_ref",
+			"status",
+			"hevy_user_id",
+			"hevy_workout_id",
+			"attempt_count",
+			"next_attempt_at",
+			"claimed_at",
+			"first_post_at",
+			"last_error_code",
+			"created_at",
+			"sent_at",
+		],
+	),
+	owned(
+		"hevy_exercise_map",
+		"cascade",
+		[
+			"user_id",
+			"hevy_user_id",
+			"phoenix_key",
+			"hevy_template_id",
+			"source",
+			"created_at",
+		],
+		{ keyColumns: ["hevy_user_id", "phoenix_key"] },
+	),
 ];
 
 /**
